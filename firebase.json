@@ -296,6 +296,10 @@
         "destination": "/fiber-identification-lab.html"
       },
       {
+        "source": "/safer-roads-graph-reader",
+        "destination": "/safer-roads-graph-reader.html"
+      },
+      {
         "source": "/cuticle-ovality-lab",
         "destination": "/cuticle-ovality-lab/cuticle-ovality-lab.html"
       },

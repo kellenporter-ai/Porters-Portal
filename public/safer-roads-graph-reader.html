@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safer Roads Graph Reader | Lector de Graficas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F3EF;
+  --ink:#1A1A1A;
+  --ink-70:rgba(26,26,26,.70);
+  --ink-55:rgba(26,26,26,.55);
+  --ink-35:rgba(26,26,26,.35);
+  --ink-18:rgba(26,26,26,.18);
+  --ink-08:rgba(26,26,26,.08);
+  --slate:#3A5A78;
+  --ochre:#B8862B;
+  --teal:#4F7A72;
+  --display:"Archivo","Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;
+  --body:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Liberation Sans",sans-serif;
+  --dash:1px dashed rgba(26,26,26,.35);
+  --header-h:66px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-top:var(--header-h);-webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+
+/* ---------- bilingual inline span pairs ---------- */
+/* "Both" mode sets lang-en AND lang-es together, so these rules must not fire
+   when both are present. Scoped to the exclusive single-language states. */
+body.lang-en:not(.lang-es) .lang-es{display:none}
+body.lang-es:not(.lang-en) .lang-en{display:none}
+
+/* ---------- header (framed, not fixed) ---------- */
+#hdr{
+  position:fixed;top:0;left:0;right:0;z-index:60;height:var(--header-h);
+  background:var(--paper);border-bottom:var(--dash);
+}
+.hdr-in{
+  height:100%;max-width:1920px;margin:0 auto;padding:0 18px;
+  display:flex;align-items:center;gap:16px;
+}
+.hdr-title{min-width:0;flex:1 1 auto}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-55);display:block}
+#hdr h1{
+  font-family:var(--display);font-weight:800;font-size:21px;line-height:1.1;letter-spacing:-.02em;margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hdr-sub{font-size:12.5px;color:var(--ink-55);font-weight:500}
+
+.seg{display:inline-flex;border:var(--dash);border-radius:8px;overflow:hidden;min-height:40px;background:rgba(255,255,255,.36)}
+.seg button{
+  min-width:44px;min-height:40px;padding:0 12px;font-size:12.5px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;color:var(--ink-55);
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.seg button + button{border-left:var(--dash)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.seg button:not([aria-pressed="true"]):hover{background:var(--ink-08)}
+
+/* ---------- workspace ---------- */
+#app{
+  max-width:1920px;margin:0 auto;padding:12px 18px 18px;
+  display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;
+  align-items:start;
+}
+.col-left{display:flex;flex-direction:column;gap:10px;min-width:0}
+.col-right{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+
+.panel{border:var(--dash);border-radius:10px;background:rgba(255,255,255,.34)}
+.panel-h{
+  font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-55);
+  padding:9px 11px 7px;border-bottom:var(--dash);
+}
+
+/* set picker */
+#setList{list-style:none;padding:6px;display:flex;flex-direction:column;gap:2px}
+.setbtn{
+  width:100%;min-height:44px;border-radius:7px;padding:6px 9px;text-align:left;
+  display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:2px;
+  border:1px solid transparent;
+}
+.setbtn:hover{background:var(--ink-08)}
+.setbtn[aria-current="true"]{border-color:var(--ink);background:rgba(255,255,255,.7)}
+.setbtn .k{font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.02em;color:var(--ink-55)}
+.setbtn[aria-current="true"] .k{color:var(--ink)}
+.setbtn .n{font-size:13px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.setbtn .u{font-size:10.5px;font-weight:500;letter-spacing:.04em;color:var(--ink-55);text-transform:uppercase;line-height:1.2}
+.setbtn .n,.setbtn .u{grid-column:2}
+
+/* four moves strip (demo only) */
+#moves{border:var(--dash);border-radius:10px;padding:9px 11px 10px;background:rgba(58,90,120,.06)}
+#moves .mv-h{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--slate);margin-bottom:6px}
+#moves ol{list-style:none;counter-reset:mv;display:flex;flex-direction:column;gap:5px}
+#moves li{
+  counter-increment:mv;position:relative;padding-left:20px;font-size:12.5px;font-weight:500;line-height:1.35;color:var(--ink-70);
+}
+#moves li::before{
+  content:counter(mv);position:absolute;left:0;top:1px;width:15px;height:15px;border-radius:50%;
+  background:var(--slate);color:var(--paper);font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;font-family:var(--display);
+}
+
+/* chart card */
+#chartCard{
+  border:var(--dash);border-radius:12px;padding:12px 14px 10px;
+  background:linear-gradient(180deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.28) 100%);
+}
+#chartHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:2px}
+#chartTitle{font-family:var(--display);font-weight:800;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+#chartUnits{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-55)}
+#chartSub{font-size:12.5px;color:var(--ink-55);font-weight:500;line-height:1.35;margin-top:2px}
+#plotWrap{position:relative;width:100%}
+#plot{display:block;width:100%;height:auto;overflow:visible;touch-action:manipulation}
+#plot text{font-family:var(--body);user-select:none}
+
+/* svg element classes (styling lives here, not in attributes) */
+.ax-line{stroke:var(--ink);stroke-width:1.25;fill:none}
+.ax-grid{stroke:var(--ink-08);stroke-width:1;fill:none}
+.ax-tick{stroke:var(--ink);stroke-width:1.25}
+.ax-label{fill:var(--ink);font-size:13px;font-weight:500}
+.ax-title{fill:var(--ink);font-size:13.5px;font-weight:700}
+.ax-gloss{fill:var(--ink-55);font-size:11.5px;font-weight:500}
+.series-line{fill:none;stroke:var(--slate);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.series-line.two{stroke:var(--ochre)}
+.series-line.three{stroke:var(--teal)}
+.series-dot{fill:var(--paper);stroke:var(--slate);stroke-width:1.75}
+.series-dot.two{stroke:var(--ochre)}
+.series-dot.three{stroke:var(--teal)}
+.series-dot.is-active{fill:var(--slate);stroke:var(--ink);stroke-width:2}
+.series-dot.two.is-active{fill:var(--ochre)}
+.series-dot.three.is-active{fill:var(--teal)}
+.series-dot.ruled{fill:var(--ink);stroke:var(--paper);stroke-width:2}
+.span-line{stroke:var(--slate);stroke-width:4;stroke-linecap:round;fill:none;opacity:.92}
+.span-gap{stroke:var(--slate);stroke-width:4;stroke-dasharray:2 4;stroke-linecap:round;fill:none;opacity:.6}
+.ruler{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 3;fill:none}
+.ruler-tip{fill:var(--ink)}
+.hoverhit{fill:transparent;cursor:pointer}
+.hoverhit:focus{outline:none}
+.hoverhit:focus-visible + .series-dot,.hoverhit:focus-visible{stroke:var(--ink)}
+.band-shade{fill:rgba(26,26,26,.05)}
+.break-line{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:5 4;fill:none}
+.break-label{fill:var(--ink);font-size:10.5px;font-weight:600;letter-spacing:.02em}
+.break-box{fill:var(--paper);stroke:var(--ink-35);stroke-width:1}
+.series-tag{fill:var(--ink);font-size:12px;font-weight:700}
+.series-tag.two{fill:#8A6418}
+.series-tag.three{fill:#33574F}
+.panel-delim{stroke:var(--ink-18);stroke-width:1;stroke-dasharray:1 4}
+
+/* readout */
+#readout{
+  border:var(--dash);border-radius:10px;padding:10px 13px 11px;min-height:86px;
+  background:rgba(255,255,255,.5);
+}
+#readout .ro-h{
+  font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-55);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+#readout .ro-body{font-size:15px;font-weight:600;line-height:1.42;margin-top:4px}
+#readout .ro-body .q{color:var(--ink-55);font-weight:500}
+#readout .ro-body .up,.ro-body .down{font-family:var(--display);font-weight:800}
+#readout .ro-body em{font-style:normal;font-weight:700}
+#readout.refuse .ro-body{font-weight:600}
+.ro-tag{
+  font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  border:var(--dash);border-radius:999px;padding:3px 9px;color:var(--ink-55);white-space:nowrap;
+}
+.ro-tag.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ro-clear{min-height:32px;padding:0 11px;border-radius:999px;border:var(--dash);font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-55)}
+.ro-clear:hover{border-color:var(--ink);color:var(--ink)}
+
+/* data table */
+#tablePanel{border-top:var(--dash);margin-top:4px;padding-top:8px}
+#tableToggle{
+  min-height:40px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-55);
+  padding:0 4px;border-radius:6px;
+}
+#tableToggle:hover{color:var(--ink);background:var(--ink-08)}
+#tableToggle .caret{font-size:11px}
+#tableWrap{max-height:196px;overflow:auto;margin-top:2px}
+#tableWrap[hidden]{display:none}
+table.rd{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.rd caption{text-align:left;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-55);padding:2px 0 6px}
+table.rd th,table.rd td{border-bottom:1px solid var(--ink-08);padding:4px 8px;text-align:right}
+table.rd th:first-child,table.rd td:first-child{text-align:left}
+table.rd thead th{font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-55);border-bottom:1px solid var(--ink-35);position:sticky;top:0;background:var(--paper)}
+table.rd tr.is-sel td{background:rgba(58,90,120,.12);font-weight:700}
+table.rd tr.is-brk td{color:var(--ink-55)}
+table.rd .brnote{display:block;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-55)}
+
+/* help line */
+#footnote{font-size:11.5px;color:var(--ink-55);font-weight:500;padding:0 2px;line-height:1.4}
+
+/* ---------- responsive ---------- */
+@media (max-width:1120px){
+  #app{grid-template-columns:186px minmax(0,1fr);gap:11px;padding:10px 12px 14px}
+  #hdr h1{font-size:18px}
+  #readout .ro-body{font-size:14px}
+}
+@media (max-width:860px){
+  #app{grid-template-columns:minmax(0,1fr)}
+  #setList{flex-direction:row;overflow-x:auto;padding:6px}
+  .setbtn{min-width:150px}
+  #moves ol{flex-direction:row;flex-wrap:wrap;gap:4px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body class="lang-en">
+
+<header id="hdr">
+  <div class="hdr-in">
+    <div class="hdr-title">
+      <span class="eyebrow"><span class="lang-en">Physics CP &middot; Reading a graph</span><span class="lang-es">F&iacute;sica CP &middot; Leer una gr&aacute;fica</span></span>
+      <h1><span class="lang-en">Safer Roads Graph Reader</span><span class="lang-es">Lector de Gr&aacute;ficas de Carreteras</span></h1>
+    </div>
+    <div class="hdr-sub"><span class="lang-en">Tap one year, then tap a second year.</span><span class="lang-es">Toca un a&ntilde;o, luego toca un segundo a&ntilde;o.</span></div>
+    <div class="seg" role="group" aria-label="Language / Idioma">
+      <button type="button" id="langEn" aria-pressed="true">EN</button>
+      <button type="button" id="langEs" aria-pressed="false">ES</button>
+      <button type="button" id="langBoth" aria-pressed="false"><span class="lang-en">Both</span><span class="lang-es">Ambos</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+  <div class="col-left">
+    <div class="panel">
+      <div class="panel-h"><span class="lang-en">Dataset</span><span class="lang-es">Conjunto</span></div>
+      <ul id="setList" role="list"></ul>
+    </div>
+    <div id="moves" hidden>
+      <div class="mv-h"><span class="lang-en">Four moves</span><span class="lang-es">Cuatro pasos</span></div>
+      <ol>
+        <li><span class="lang-en">What do the axes measure?</span><span class="lang-es">&iquest;Qu&eacute; miden los ejes?</span></li>
+        <li><span class="lang-en">What shape is it?</span><span class="lang-es">&iquest;Qu&eacute; forma tiene?</span></li>
+        <li><span class="lang-en">Where does it turn?</span><span class="lang-es">&iquest;D&oacute;nde gira?</span></li>
+        <li><span class="lang-en">What does a span tell you?</span><span class="lang-es">&iquest;Qu&eacute; te dice un tramo?</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="col-right">
+    <section id="chartCard" aria-labelledby="chartTitle">
+      <div id="chartHead">
+        <h2 id="chartTitle">Total Crashes Over Time</h2>
+        <span id="chartUnits">million crashes</span>
+      </div>
+      <div id="chartSub"></div>
+      <div id="plotWrap">
+        <svg id="plot" viewBox="0 0 1060 470" preserveAspectRatio="xMidYMid meet"
+             role="img" aria-labelledby="chartTitle" aria-describedby="plotDesc"></svg>
+        <div id="plotDesc" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
+      </div>
+      <div id="readout" aria-live="polite">
+        <div class="ro-h">
+          <span class="lang-en">Readout</span><span class="lang-es">Lectura</span>
+          <button type="button" class="ro-clear" id="clearBtn" hidden><span class="lang-en">Clear</span><span class="lang-es">Borrar</span></button>
+        </div>
+        <div class="ro-body" id="roBody"></div>
+      </div>
+      <div id="tablePanel">
+        <button type="button" id="tableToggle" aria-expanded="false" aria-controls="tableWrap">
+          <span><span class="lang-en">Show the numbers as a table</span><span class="lang-es">Ver los n&uacute;meros en una tabla</span></span>
+          <span class="caret" aria-hidden="true">&#9662;</span>
+        </button>
+        <div id="tableWrap" hidden></div>
+      </div>
+    </section>
+    <p id="footnote"><span class="lang-en">This tool only reports the span you picked. It does not decide what the graph means.</span><span class="lang-es">Esta herramienta solo informa el tramo que elegiste. No decide lo que significa la gr&aacute;fica.</span></p>
+  </div>
+</main>
+
+<script>
+(function () {
+'use strict';
+
+/* Default to English. "Both" stays available as a deliberate choice, but it
+   doubles every label inline and is unreadable as a default. */
+var EN = true, ES = false;
+
+/* Number formatting is PER LANGUAGE, not per session state. In Both mode the
+   same value appears in an English sentence and a Spanish sentence on the same
+   line, so formatting must follow the language of the sentence, not the global
+   ES flag. */
+function fmtLang(n, dec, spanish) {
+  var d = (dec === undefined) ? 0 : dec;
+  var abs = Math.round(Math.abs(n) * Math.pow(10, d)) / Math.pow(10, d);
+  var parts = abs.toFixed(d).split('.');
+  var whole = parts[0], frac = parts[1];
+  if (spanish) {
+    return whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (frac ? ',' + frac : '');
+  }
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (frac ? '.' + frac : '');
+}
+function fmt(n, dec) { return fmtLang(n, dec, !!ES); }
+
+/* Signed magnitude for the readout ("3,750 more"). */
+function fmtAbs(n, dec) { return fmt(Math.abs(n), dec); }
+
+/* Wrapped span pair. Both languages always present in the DOM. */
+function bi(en, es) {
+  return '<span class="lang-en">' + en + '</span><span class="lang-es">' + es + '</span>';
+}
+var S = {
+  plot:    document.getElementById('plot'),
+  title:   document.getElementById('chartTitle'),
+  units:   document.getElementById('chartUnits'),
+  sub:     document.getElementById('chartSub'),
+  setList: document.getElementById('setList'),
+  moves:   document.getElementById('moves'),
+  readout: document.getElementById('readout'),
+  roBody:  document.getElementById('roBody'),
+  clear:   document.getElementById('clearBtn'),
+  tblBtn:  document.getElementById('tableToggle'),
+  tblWrap: document.getElementById('tableWrap'),
+  desc:    document.getElementById('plotDesc')
+};
+var NS = 'http://www.w3.org/2000/svg';
+
+/* =====================================================================
+   FONTS
+   SVG text does not inherit the page font stack, so declare it here.
+   ===================================================================== */
+var FONT_STYLE = document.createElementNS(NS, 'style');
+FONT_STYLE.textContent =
+  'text{font-family:"Inter",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}';
+S.plot.appendChild(FONT_STYLE);
+/* =====================================================================
+   DATA
+   Years 1996 to 2021. Every series is a list of [year, value] anchors.
+   Between anchors the value is linearly interpolated, which is exactly
+   what a reader does with a line, and it keeps the plot honest to the
+   handout numbers instead of inventing a shape.
+
+   breakYear: the two years were counted differently starting at this
+   year, so the line is BROKEN between (breakYear-1) and breakYear and a
+   span that crosses the divider can never be reported as a comparison.
+   ===================================================================== */
+function A(y1, v1, y2, v2) {
+  var out = [], i, y;
+  for (y = y1; y <= y2; y++) out.push([y, v1 + (v2 - v1) * (y - y1) / (y2 - y1)]);
+  return out;
+}
+function build(anchors) {
+  var out = [], i, a, b, k;
+  for (i = 0; i < anchors.length; i++) {
+    a = anchors[i];
+    if (i === 0) { out.push([a[0], a[1]]); continue; }
+    b = anchors[i - 1];
+    if (a[0] === b[0] + 1) { out.push([a[0], a[1]]); continue; }
+    for (k = 1; k < a[0] - b[0]; k++) {
+      out.push([b[0] + k, b[1] + (a[1] - b[1]) * k / (a[0] - b[0])]);
+    }
+    out.push([a[0], a[1]]);
+  }
+  return out;
+}
+var SETS = [
+  {
+    id: 'demo', key: '', pickerEn: 'Class Demo', pickerEs: 'Demo de clase',
+    decimals: 2, maxY: 7.5, stepY: 1,
+    panels: [{
+      titleEn: 'Total Crashes Over Time', titleEs: 'Choques Totales en el Tiempo',
+      unitEn: 'million crashes', unitEs: 'millones de choques',
+      glossEn: '1.0 means 1,000,000 crashes', glossEs: '1,0 significa 1.000.000 de choques',
+      series: [{ nameEn: '', nameEs: '', style: '', pts: build([
+        [1996, 6.8], [1998, 6.3], [1999, 6.35], [2004, 6.35],
+        [2011, 5.3], [2016, 6.8], [2017, 6.45], [2018, 6.75],
+        [2019, 6.75], [2020, 5.25], [2021, 6.1]
+      ]) }]
+    }]
+  },
+  {
+    id: 'A', key: 'A', pickerEn: 'Vehicle Miles Traveled', pickerEs: 'Millas Recorridas',
+    decimals: 0, maxY: 3500, stepY: 500,
+    panels: [{
+      titleEn: 'Vehicle Miles Traveled', titleEs: 'Millas Recorridas por los Veh&iacute;culos',
+      unitEn: 'million miles', unitEs: 'millones de millas',
+      glossEn: '1,000 means 1,000,000,000 miles', glossEs: '1.000 significa 1.000.000.000 millas',
+      breakYear: 2007,
+      series: [{ nameEn: '', nameEs: '', style: '', pts: build([
+        [1996, 2490], [2007, 3030], [2008, 2970], [2013, 2960],
+        [2019, 3260], [2020, 2900], [2021, 3130]
+      ]) }]
+    }]
+  },
+  {
+    id: 'B', key: 'B', pickerEn: 'US Traffic Fatalities', pickerEs: 'Muertes en el Tr&aacute;fico',
+    decimals: 0, maxY: 50000, stepY: 10000,
+    panels: [{
+      titleEn: 'US Traffic Fatalities', titleEs: 'Muertes en el Tr&aacute;fico en EE. UU.',
+      unitEn: 'people', unitEs: 'personas',
+      glossEn: '10,000 means ten thousand people', glossEs: '10.000 significa diez mil personas',
+      series: [{ nameEn: '', nameEs: '', style: '', pts: build([
+        [1996, 41900], [2004, 42800], [2005, 43500], [2011, 32500],
+        [2013, 32800], [2014, 32800], [2016, 37800], [2019, 36400],
+        [2020, 39000], [2021, 42900]
+      ]) }]
+    }]
+  },
+  {
+    id: 'C', key: 'C', pickerEn: 'Crashes with Fatalities or Injuries', pickerEs: 'Choques con Muertes o Lesiones',
+    decimals: 2, maxY: 40, stepY: 10,
+    panels: [
+      {
+        titleEn: 'Percent of Crashes with Fatalities', titleEs: '% de Choques con Muertes',
+        unitEn: '% of crashes', unitEs: '% de choques',
+        glossEn: 'A label of 10 means 10 out of every 100 crashes', glossEs: 'Una etiqueta de 10 significa 10 de cada 100 choques',
+        small: true, maxY: 1, stepY: 0.2,
+        series: [{ nameEn: '', nameEs: '', style: '', pts: build([
+          [1996, 0.55], [2006, 0.65], [2009, 0.56], [2011, 0.56],
+          [2014, 0.50], [2015, 0.52], [2019, 0.54], [2020, 0.69], [2021, 0.65]
+        ]) }]
+      },
+      {
+        titleEn: 'Percent of Crashes with Injuries', titleEs: '% de Choques con Lesiones',
+        unitEn: '% of crashes', unitEs: '% de choques',
+        glossEn: 'A label of 10 means 10 out of every 100 crashes', glossEs: 'Una etiqueta de 10 significa 10 de cada 100 choques',
+        small: true, breakYear: 2016,
+        series: [{ nameEn: '', nameEs: '', style: 'two', pts: build([
+          [1996, 33], [2009, 27.5], [2014, 27], [2015, 27],
+          [2016, 31], [2018, 28], [2019, 28], [2020, 30], [2021, 28]
+        ]) }]
+      }
+    ]
+  },
+  {
+    id: 'D', key: 'D', pickerEn: 'Non-occupant Fatalities', pickerEs: 'Muertes de No Ocupantes',
+    decimals: 0, maxY: 10000, stepY: 2000,
+    panels: [{
+      titleEn: 'Non-occupant Fatalities', titleEs: 'Muertes de No Ocupantes',
+      unitEn: 'people', unitEs: 'personas',
+      glossEn: '2,000 means two thousand people', glossEs: '2.000 significa dos mil personas',
+      subEn: 'Non-occupants are pedestrians and cyclists, people who were not riding in a vehicle.',
+      subEs: 'Los no ocupantes son peatones y ciclistas, personas que no iban dentro de un veh&iacute;culo.',
+      series: [{ nameEn: '', nameEs: '', style: '', pts: build([
+        [1996, 6400], [2004, 5500], [2009, 4900], [2012, 5800],
+        [2014, 5800], [2015, 6600], [2016, 7150], [2017, 7150],
+        [2018, 7450], [2019, 7450], [2020, 7800], [2021, 8650]
+      ]) }]
+    }]
+  },
+  {
+    id: 'E', key: 'E', pickerEn: 'Registered Vehicles', pickerEs: 'Veh&iacute;culos Registrados',
+    decimals: 2, maxLegend: true,
+    panels: [
+      {
+        titleEn: 'Small Cars and Big Cars', titleEs: 'Carros Peque&ntilde;os y Grandes',
+        unitEn: 'million vehicles', unitEs: 'millones de veh&iacute;culos',
+        glossEn: '100 means 100,000,000 vehicles', glossEs: '100 significa 100.000.000 veh&iacute;culos',
+        maxY: 200, stepY: 50, small: true,
+        series: [
+          { nameEn: 'Small cars', nameEs: 'Carros peque&ntilde;os', style: '', pts: build([
+            [1996, 125], [2008, 139], [2020, 111], [2021, 108]
+          ]) },
+          { nameEn: 'Big cars', nameEs: 'Carros grandes', style: 'two', pts: build([
+            [1996, 65], [2007, 101], [2011, 119], [2016, 132],
+            [2019, 147], [2020, 164], [2021, 170]
+          ]) }
+        ]
+      },
+      {
+        titleEn: 'Large Trucks and Motorcycles', titleEs: 'Camiones Grandes y Motocicletas',
+        unitEn: 'million vehicles', unitEs: 'millones de veh&iacute;culos',
+        glossEn: '5 means 5,000,000 vehicles', glossEs: '5 significa 5.000.000 veh&iacute;culos',
+        maxY: 16, stepY: 4, small: true, breakYear: 2011, maxLegend: true,
+        series: [
+          { nameEn: 'Large trucks', nameEs: 'Camiones grandes', style: '', pts: build([
+            [1996, 7], [2000, 8], [2006, 8.8], [2007, 10.8],
+            [2018, 13.2], [2020, 12.9], [2021, 13.9]
+          ]) },
+          { nameEn: 'Motorcycles', nameEs: 'Motocicletas', style: 'three', pts: build([
+            [1996, 3.9], [2010, 8], [2011, 8.5], [2019, 8.5],
+            [2020, 8.4], [2021, 9.9]
+          ]) }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'F', key: 'F', pickerEn: 'Alcohol-Related Fatalities', pickerEs: 'Muertes por Alcohol',
+    decimals: 1, maxY: 40, stepY: 10,
+    panels: [{
+      titleEn: 'Percent of Fatalities that Were Alcohol-Related',
+      titleEs: '% de Muertes Relacionadas con el Alcohol',
+      unitEn: '% of fatalities', unitEs: '% de muertes',
+      glossEn: 'A label of 10 means 10 out of every 100 deaths', glossEs: 'Una etiqueta de 10 significa 10 de cada 100 muertes',
+      series: [{ nameEn: '', nameEs: '', style: '', pts: build([
+        [1996, 32], [2000, 30.5], [2005, 29.5], [2010, 29], [2015, 29.5],
+        [2019, 28], [2020, 30], [2021, 31]
+      ]) }]
+    }]
+  }
+];
+/* READ PATH: change which set opens first. */
+var state = { setId: 'demo', sel: [], hover: null };
+function currentSet() {
+  for (var i = 0; i < SETS.length; i++) if (SETS[i].id === state.setId) return SETS[i];
+  return SETS[0];
+}
+function ptAt(series, year) {
+  var pts = series.pts, i;
+  for (i = 0; i < pts.length; i++) if (pts[i][0] === year) return pts[i][1];
+  return null;
+}
+var Y0 = 1996, Y1 = 2021;
+
+/* =====================================================================
+   LAYOUT
+   Drawn in SVG units. At 1366x768 the plot renders at about 850 wide, so
+   one unit is roughly 0.8 CSS px and 13 units reads as 10.5px text.
+   ===================================================================== */
+var VB_W = 1060, PAD_L = 72, PAD_R = 22, PAD_T = 26;
+var PAD_B = 54, GAP = 34;
+function axisX(year) {
+  return { x0: PAD_L, x1: VB_W - PAD_R, f: function (y) {
+    return PAD_L + (y - Y0) / (Y1 - Y0) * (VB_W - PAD_R - PAD_L);
+  } };
+}
+function panelGeom(set) {
+  var panels = set.panels, n = panels.length;
+  var VB_H = 470;
+  var totalH = VB_H - PAD_T - PAD_B - GAP * (n - 1);
+  var h = totalH / n, out = [], i;
+  for (i = 0; i < n; i++) {
+    var top = PAD_T + i * (h + GAP);
+    /* The plotting rectangle stops above the year labels. */
+    out.push({ top: top, axisH: h - 30, y0: top + h - 30 });
+  }
+  return out;
+}
+function yScale(panel, g) {
+  /* maxY may live on the panel (sets C and E, which have two panels with
+     different ranges) or on the set. Reading only panel.maxY yields undefined
+     and every y becomes NaN, which silently draws nothing. */
+  var maxY = panel.maxY;
+  if (maxY === undefined || maxY === null || !isFinite(maxY)) {
+    var st = currentSet();
+    maxY = (st && isFinite(st.maxY)) ? st.maxY : 1;
+  }
+  if (maxY === 0 || !isFinite(maxY)) maxY = 1;
+  var top = g.top, bottom = g.y0;
+  return {
+    v: function (val) { return bottom - (val / maxY) * (bottom - top); }
+  };
+}
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function svgEl(tag, attrs, cls) {
+  var e = document.createElementNS(NS, tag), k;
+  if (cls) e.setAttribute('class', cls);
+  if (attrs) for (k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function clearNode(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+var VB_H = 470;
+var GEO = null;
+function pickSet(id) {
+  state.setId = id;
+  state.sel = [];
+  state.hover = null;
+  renderSetList();
+  render();
+}
+function renderSetList() {
+  clearNode(S.setList);
+  SETS.forEach(function (s) {
+    var li = document.createElement('li');
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'setbtn';
+    b.setAttribute('aria-current', s.id === state.setId ? 'true' : 'false');
+    b.innerHTML = '<span class="k">' + (s.key || '&#9679;') + '</span>' +
+      '<span class="n">' + bi(s.pickerEn, s.pickerEs) + '</span>' +
+      '<span class="u">' + bi(s.panels[0].unitEn, s.panels[0].unitEs) + '</span>';
+    b.addEventListener('click', function () { pickSet(s.id); });
+    li.appendChild(b);
+    S.setList.appendChild(li);
+  });
+}
+function tableFor(set) {
+  var rows = [], p, i, j;
+  for (p = 0; p < set.panels.length; p++) {
+    for (j = 0; j < set.panels[p].series.length; j++) {
+      for (i = 0; i < set.panels[p].series[j].pts.length; i++) {
+        rows.push({
+          panel: p, si: j, year: set.panels[p].series[j].pts[i][0],
+          val: set.panels[p].series[j].pts[i][1]
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+/* ---- axis tick labels, per panel ---- */
+function panelMaxY(panel) {
+  var m = panel.maxY;
+  if (m === undefined || m === null || !isFinite(m)) {
+    var st = currentSet();
+    m = (st && isFinite(st.maxY)) ? st.maxY : 1;
+  }
+  return (m === 0 || !isFinite(m)) ? 1 : m;
+}
+function panelStepY(panel) {
+  var s = panel.stepY;
+  if (s === undefined || s === null || !isFinite(s) || s === 0) {
+    var st = currentSet();
+    s = (st && isFinite(st.stepY) && st.stepY) ? st.stepY : panelMaxY(panel) / 5;
+  }
+  return s;
+}
+function tickLabels(panel, dec) {
+  var out = [], v, max = panelMaxY(panel), step = panelStepY(panel);
+  for (v = 0; v <= max + 1e-9; v += step) out.push(v);
+  return out;
+}
+function drawAxis(svg, panel, g, dec) {
+  var ax = axisX(), ys = yScale(panel, g);
+  var ticks = tickLabels(panel, dec), i, val, y;
+
+  /* y axis line */
+  svg.appendChild(svgEl('line', { x1: ax.x0, y1: g.top, x2: ax.x0, y2: g.y0 }, 'ax-line'));
+  /* x axis line */
+  svg.appendChild(svgEl('line', { x1: ax.x0, y1: g.y0, x2: ax.x1, y2: g.y0 }, 'ax-line'));
+
+  /* horizontal grid + y labels */
+  for (i = 0; i < ticks.length; i++) {
+    val = ticks[i];
+    y = ys.v(val);
+    if (val > 0) {
+      svg.appendChild(svgEl('line', { x1: ax.x0, y1: y, x2: ax.x1, y2: y }, 'ax-grid'));
+    }
+    var t = svgEl('text', { x: ax.x0 - 10, y: y + 4, 'text-anchor': 'end' }, 'ax-label');
+    t.textContent = fmt(val, dec === 2 && val % 1 !== 0 ? 1 : 0);
+    svg.appendChild(t);
+  }
+
+  /* x axis: every 5 years, labelled with the year alone */
+  for (i = Y0; i <= Y1; i += 5) {
+    var x = ax.f(i);
+    svg.appendChild(svgEl('line', { x1: x, y1: g.y0, x2: x, y2: g.y0 + 5 }, 'ax-tick'));
+    var tx = svgEl('text', { x: x, y: g.y0 + 20, 'text-anchor': 'middle' }, 'ax-label');
+    tx.textContent = String(i);
+    svg.appendChild(tx);
+  }
+  /* x axis title: tspan pair so both languages stay in the DOM */
+  var xt = svgEl('text', { x: (ax.x0 + ax.x1) / 2, y: g.y0 + 44, 'text-anchor': 'middle' }, 'ax-title');
+  xt.appendChild(tspan('lang-en', 'Year'));
+  xt.appendChild(tspan('lang-es', 'A\u00f1o'));
+  svg.appendChild(xt);
+}
+function tspan(cls, text) {
+  var t = document.createElementNS(NS, 'tspan');
+  t.setAttribute('class', cls);
+  t.textContent = text;
+  return t;
+}
+
+/* Which years are on the far side of a method break for the active panel. */
+function crossesBreak(panel, a, b) {
+  if (!panel.breakYear) return false;
+  var lo = Math.min(a, b), hi = Math.max(a, b);
+  return lo < panel.breakYear && hi >= panel.breakYear;
+}
+function drawSeries(svg, panel, g, si) {
+  var ax = axisX(), ys = yScale(panel, g), ser = panel.series[si];
+  var pts = ser.pts, i, d = '', run = [], prevYear = null;
+
+  /* Split the polyline at the method break so the line is BROKEN there. */
+  var runs = [], cur = [];
+  for (i = 0; i < pts.length; i++) {
+    if (panel.breakYear && prevYear !== null && pts[i][0] === panel.breakYear) {
+      runs.push(cur); cur = [];
+    }
+    cur.push(pts[i]);
+    prevYear = pts[i][0];
+  }
+  runs.push(cur);
+
+  for (var r = 0; r < runs.length; r++) {
+    if (runs[r].length < 2) continue;
+    d = '';
+    for (i = 0; i < runs[r].length; i++) {
+      d += (i === 0 ? 'M' : 'L') + ax.f(runs[r][i][0]).toFixed(2) + ' ' + ys.v(runs[r][i][1]).toFixed(2);
+    }
+    svg.appendChild(svgEl('path', { d: d }, 'series-line' + (ser.style ? ' ' + ser.style : '')));
+  }
+
+  /* Every year is a hit target: an invisible 22-unit-wide band the full
+     plot height, so a year is grabbable anywhere up and down its column. */
+  for (i = 0; i < pts.length; i++) {
+    (function (p) {
+      var x = ax.f(p[0]), y = ys.v(p[1]);
+      var hit = svgEl('rect', {
+        x: x - 11, y: g.top, width: 22, height: g.y0 - g.top,
+        tabindex: '0', role: 'button',
+        'aria-label': ('Year ' + p[0])
+      }, 'hoverhit');
+      hit.setAttribute('data-year', String(p[0]));
+      hit.setAttribute('data-panel', String(panel._i));
+      hit.addEventListener('click', function () { tapYear(panel._i, p[0]); });
+      hit.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapYear(panel._i, p[0]); }
+      });
+      svg.appendChild(hit);
+      var isSel = state.sel.some(function (s) { return s.p === panel._i && s.y === p[0]; });
+      var dot = svgEl('circle', { cx: x, cy: y, r: isSel ? 5.2 : 3.4, 'pointer-events': 'none' },
+        'series-dot' + (ser.style ? ' ' + ser.style : '') + (isSel ? ' is-active' : ''));
+      svg.appendChild(dot);
+    })(pts[i]);
+  }
+}
+
+/* Dashed divider + marker + bilingual label. Drawn, never smoothed. */
+function drawBreak(svg, panel, g) {
+  if (!panel.breakYear) return;
+  var ax = axisX();
+  var xb = (ax.f(panel.breakYear - 1) + ax.f(panel.breakYear)) / 2;
+  svg.appendChild(svgEl('line', { x1: xb, y1: g.top - 2, x2: xb, y2: g.y0 + 2 }, 'break-line'));
+  svg.appendChild(svgEl('circle', { cx: xb, cy: g.top - 4, r: 3.2 }, 'ruler-tip'));
+  svg.appendChild(svgEl('circle', { cx: xb, cy: g.y0 + 4, r: 3.2 }, 'ruler-tip'));
+}
+
+function drawSpan(svg, panel, g, a, b) {
+  var ax = axisX(), ys = yScale(panel, g);
+  var ya = ptAt(panel.series[0], a), yb = ptAt(panel.series[0], b);
+  if (ya === null || yb === null) return;
+  var xa = ax.f(a), xb = ax.f(b), va = ys.v(ya), vb = ys.v(yb);
+
+  var crossed = crossesBreak(panel, a, b);
+  /* When a break is crossed the two halves are drawn apart and dashed:
+     the line is never allowed to look like a continuous comparison. */
+  if (crossed) {
+    var bx = (ax.f(panel.breakYear - 1) + ax.f(panel.breakYear)) / 2;
+    var va2 = ys.v(ptAt(panel.series[0], panel.breakYear - 1));
+    var vb2 = ys.v(ptAt(panel.series[0], panel.breakYear));
+    svg.appendChild(svgEl('line', { x1: xa, y1: va, x2: bx, y2: va2 }, 'span-gap'));
+    svg.appendChild(svgEl('line', { x1: bx, y1: vb2, x2: xb, y2: vb }, 'span-gap'));
+    /* faint band behind the divider marks the uncomparable middle */
+    svg.appendChild(svgEl('rect', {
+      x: bx - 5, y: g.top, width: 10, height: g.y0 - g.top
+    }, 'band-shade'));
+  } else {
+    svg.appendChild(svgEl('line', { x1: xa, y1: va, x2: xb, y2: vb }, 'span-line'));
+  }
+
+  /* Rulers drop from each chosen year down to the x axis. */
+  [ [a, ya], [b, yb] ].forEach(function (p) {
+    var x = ax.f(p[0]), yv = ys.v(p[1]);
+    svg.appendChild(svgEl('line', { x1: x, y1: yv + 6, x2: x, y2: g.y0 }, 'ruler'));
+    svg.appendChild(svgEl('circle', { cx: x, cy: yv, r: 5, 'pointer-events': 'none' }, 'series-dot ruled'));
+  });
+}
+
+/* =====================================================================
+   MAIN RENDER
+   ===================================================================== */
+function render() {
+  var set = currentSet(), svg = S.plot, p, i;
+  clearNode(svg);
+
+  var geos = panelGeom(set);
+
+  /* header block */
+  var p0 = set.panels[0];
+  S.title.innerHTML = bi(p0.titleEn, p0.titleEs);
+  S.units.innerHTML = bi(p0.unitEn, p0.unitEs);
+  var subBits = [];
+  if (p0.subEn) subBits.push(bi(p0.subEn, p0.subEs));
+  subBits.push(bi(p0.glossEn, p0.glossEs));
+  S.sub.innerHTML = subBits.join(' <span class="sep" aria-hidden="true">&middot;</span> ');
+  if (set.panels.length > 1) {
+    /* Two panels, each with its own axis. Never a dual axis. */
+    S.title.innerHTML = bi(set.pickerEn, set.pickerEs);
+    S.sub.innerHTML = bi('Two panels, each with its own axis. Read them one at a time.',
+      'Dos paneles, cada uno con su propio eje. L&eacute;elos uno a la vez.');
+  }
+
+  for (p = 0; p < set.panels.length; p++) {
+    var panel = set.panels[p], g = geos[p];
+    panel._i = p;
+    drawAxis(svg, panel, g, set.decimals);
+    drawBreak(svg, panel, g);
+    for (i = 0; i < panel.series.length; i++) drawSeries(svg, panel, g, i);
+    drawSpan(svg, panel, g, state.sel.length === 2 ? state.sel[0].y : null,
+             state.sel.length === 2 ? state.sel[1].y : null);
+
+    /* panel title and unit. The header already carries the single-panel title,
+       so only draw it in-plot when there is more than one panel. */
+    if (set.panels.length > 1) {
+    var t = svgEl('text', { x: 14, y: g.top - 12 }, 'ax-title');
+    t.appendChild(tspan('lang-en', panel.titleEn.replace(/&[a-z]+;/g, function (m) {
+      var d = document.createElement('span'); d.innerHTML = m; return d.textContent;
+    })));
+    t.appendChild(tspan('lang-es', dec(panel.titleEs)));
+    svg.appendChild(t);
+    }
+
+    /* unit gloss is already in the header block; only repeat it in-plot when
+       there are two panels and the axis needs distinguishing. */
+    if (set.panels.length > 1) {
+    var u = svgEl('text', { x: PAD_L, y: g.top - 6 }, 'ax-gloss');
+    u.appendChild(tspan('lang-en', panel.unitEn));
+    u.appendChild(tspan('lang-es', dec(panel.unitEs)));
+    svg.appendChild(u);
+    }
+
+    /* second series tag (E only, two-panel E sets) */
+    if (panel.series.length > 1) {
+      for (var si = 0; si < panel.series.length; si++) {
+        var s2 = panel.series[si];
+        var tag = svgEl('text', {
+          x: VB_W - PAD_R - (si === 0 ? 150 : 8), y: g.top + 13, 'text-anchor': 'end'
+        }, 'series-tag' + (s2.style ? ' ' + s2.style : ''));
+        tag.appendChild(tspan('lang-en', s2.nameEn));
+        tag.appendChild(tspan('lang-es', dec(s2.nameEs)));
+        svg.appendChild(tag);
+      }
+    }
+    if (p < set.panels.length - 1) {
+      svg.appendChild(svgEl('line', {
+        x1: PAD_L - 10, y1: g.y0 + 30, x2: VB_W - PAD_R, y2: g.y0 + 30
+      }, 'panel-delim'));
+    }
+  }
+  renderReadout();
+  renderTable();
+  renderMoves();
+  applyLang();
+}
+/* Decode the handful of HTML entities used inside the data strings. */
+function dec(str) {
+  if (!str) return '';
+  var d = document.createElement('textarea');
+  d.innerHTML = str;
+  return d.value;
+}
+function renderMoves() {
+  S.moves.hidden = (state.setId !== 'demo');
+}
+
+/* =====================================================================
+   TAP HANDLING
+   Tap 1 sets a start point. Tap 2 sets an end point and prints the span.
+   Tap 3 restarts the span at the new year. That is the whole interaction.
+   ===================================================================== */
+var stepInProgress = false;
+function tapYear(panelIndex, year) {
+  if (stepInProgress) return;
+  stepInProgress = true;
+  setTimeout(function () { stepInProgress = false; }, 3);
+  if (state.sel.length === 0) {
+    state.sel = [{ p: panelIndex, y: year }];
+  } else if (state.sel.length === 1) {
+    /* A second point only makes a span on the same panel: C and E have two
+       separate axes, and a span across two axes would be a dual axis. */
+    if (state.sel[0].p === panelIndex && state.sel[0].y !== year) {
+      state.sel = [state.sel[0], { p: panelIndex, y: year }];
+      state.sel.sort(function (a, b) { return a.y - b.y; });
+    } else {
+      state.sel = [{ p: panelIndex, y: year }];
+    }
+  } else {
+    state.sel = [{ p: panelIndex, y: year }];
+  }
+  render();
+}
+function clearSpan() {
+  state.sel = [];
+  render();
+}
+/* =====================================================================
+   READOUT
+   Neutral sentence describing ONLY the chosen span. No causal language,
+   no trend word, no judgment about safety, no ranking, no turning points.
+   ===================================================================== */
+function directionWord(d) {
+  if (d > 0) return { en: 'went UP', es: 'SUBI\u00d3' };
+  if (d < 0) return { en: 'went DOWN', es: 'BAJ\u00d3' };
+  return { en: 'stayed about the same', es: 'qued\u00f3 casi igual' };
+}
+function renderReadout() {
+  var set = currentSet();
+  var r = S.readout, body = S.roBody;
+  r.className = 'panel';
+  r.id = 'readout';
+  S.clear.hidden = state.sel.length === 0;
+
+  if (state.sel.length === 0) {
+    body.innerHTML = '<span class="q">' +
+      bi('Tap a year to drop a ruler. Tap a second year to draw the span.',
+         'Toca un a\u00f1o para bajar una regla. Toca un segundo a\u00f1o para trazar el tramo.') +
+      '</span>';
+    return;
+  }
+  if (state.sel.length === 1) {
+    var one = state.sel[0];
+    body.innerHTML = bi(
+      'You picked ' + one.y + '. Now tap a second year.',
+      'Elegiste ' + one.y + '. Ahora toca un segundo a\u00f1o.'
+    );
+    return;
+  }
+
+  /* two points: report the span the STUDENT chose, nothing more */
+  var pIdx = state.sel[0].p;
+  var panel = set.panels[pIdx];
+  var a = state.sel[0].y, b = state.sel[1].y;
+  var series = panel.series[0];
+  var va = ptAt(series, a), vb = ptAt(series, b);
+  /* A year with no data point yields null; subtracting nulls produces NaN
+     and the span path renders nothing. Refuse rather than draw garbage. */
+  if (va === null || vb === null) {
+    body.innerHTML = bi(
+      'One of those years has no data point in this set. Pick two years that both have a dot.',
+      'Uno de esos a\u00f1os no tiene dato en este conjunto. Elige dos a\u00f1os que tengan punto.'
+    );
+    r.className = 'panel refuse';
+    return;
+  }
+  var d = vb - va;
+  var decPlaces = set.decimals;
+  var unitEn = panel.unitEn, unitEs = panel.unitEs;
+
+  if (crossesBreak(panel, a, b)) {
+    body.innerHTML = bi(
+      'These years were counted differently, so this change cannot be compared. Pick two years on the same side.',
+      'Estos a\u00f1os se contaron de forma distinta, as\u00ed que este cambio no se puede comparar. Elige dos a\u00f1os del mismo lado.'
+    );
+    r.className = 'panel refuse';
+    return;
+  }
+
+  var dir = directionWord(d);
+  var aEn = fmtLang(va, decPlaces, false), aEs = fmtLang(va, decPlaces, true);
+  var bEn = fmtLang(vb, decPlaces, false), bEs = fmtLang(vb, decPlaces, true);
+  var amtEn = fmtLang(Math.abs(d), decPlaces, false), amtEs = fmtLang(Math.abs(d), decPlaces, true);
+  var wordEn = d > 0 ? 'more' : d < 0 ? 'fewer' : 'different';
+  var wordEs = d > 0 ? 'm\u00e1s' : d < 0 ? 'menos' : 'de diferencia';
+
+  body.innerHTML = bi(
+    'From ' + a + ' to ' + b + ', the number ' + dir.en + ' from about ' + aEn +
+      ' to about ' + bEn + '. That is about ' + amtEn + ' ' + wordEn + '.',
+    'Del ' + a + ' al ' + b + ', el n\u00famero ' + dir.es + ' de unos ' + aEs +
+      ' a unos ' + bEs + '. Eso es unos ' + amtEs + ' ' + wordEs + '.'
+  );
+}
+
+/* =====================================================================
+   DATA TABLE
+   ===================================================================== */
+function renderTable() {
+  var set = currentSet(), rows = tableFor(set), html = [], i;
+  var sel = state.sel.map(function (s) { return s.y; });
+  var head = '<tr><th>Year</th><th>' +
+    bi(set.panels[0].unitEn, set.panels[0].unitEs) + '</th></tr>';
+  html.push('<table class="rd"><caption>' + bi(set.pickerEn, set.pickerEs) + '</caption>');
+  for (var p = 0; p < set.panels.length; p++) {
+    var panel = set.panels[p];
+    html.push('<tbody>');
+    if (set.panels.length > 1) {
+      html.push('<tr><td colspan="2"><span class="brnote">' +
+        bi(panel.titleEn, dec(panel.titleEs)) + '</span></td></tr>');
+    }
+    for (var s = 0; s < panel.series.length; s++) {
+      if (panel.series.length > 1) {
+        html.push('<tr><td colspan="2"><span class="brnote">' +
+          bi(panel.series[s].nameEn, dec(panel.series[s].nameEs)) + '</span></td></tr>');
+      }
+      for (i = 0; i < panel.series[s].pts.length; i += 1) {
+        var pt = panel.series[s].pts[i];
+        /* Show every 5th year plus every year the student selected. In a
+           two-series panel both series share the year column. */
+        var show = (pt[0] % 5 === 0) || sel.indexOf(pt[0]) !== -1;
+        if (!show && panel.series.length === 1) continue;
+        if (!show) continue;
+        html.push('<tr' + (sel.indexOf(pt[0]) !== -1 ? ' class="is-sel"' : '') + '>' +
+          '<td>' + pt[0] + '</td><td>' + fmt(pt[1], set.decimals) + '</td></tr>');
+      }
+    }
+    html.push('</tbody>');
+  }
+  html.push('</table>');
+  S.tblWrap.innerHTML = html.join('');
+}
+
+/* =====================================================================
+   LANGUAGE
+   ===================================================================== */
+function applyLang() {
+  var b = document.body, en = document.getElementById('langEn'),
+      es = document.getElementById('langEs'), both = document.getElementById('langBoth');
+  b.classList.toggle('lang-en', EN);
+  b.classList.toggle('lang-es', ES);
+  b.classList.toggle('lang-both', EN && ES);
+  en.setAttribute('aria-pressed', (EN && !ES) ? 'true' : 'false');
+  es.setAttribute('aria-pressed', (ES && !EN) ? 'true' : 'false');
+  both.setAttribute('aria-pressed', (EN && ES) ? 'true' : 'false');
+  /* SVG tspans follow the same rules, set once per element. */
+  var nodes = S.plot.querySelectorAll('.lang-en,.lang-es');
+  for (var i = 0; i < nodes.length; i++) {
+    var n = nodes[i];
+    n.style.display = (n.classList.contains('lang-en') ? EN : ES) ? '' : 'none';
+  }
+}
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+function boot() {
+  document.getElementById('langEn').addEventListener('click', function () { EN = true; ES = false; applyLang(); });
+  document.getElementById('langEs').addEventListener('click', function () { EN = false; ES = true; applyLang(); });
+  document.getElementById('langBoth').addEventListener('click', function () { EN = true; ES = true; applyLang(); });
+  S.clear.addEventListener('click', clearSpan);
+  S.tblBtn.addEventListener('click', function () {
+    var open = S.tblWrap.hidden;
+    S.tblWrap.hidden = !open;
+    S.tblBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    S.tblBtn.querySelector('.caret').innerHTML = open ? '&#9652;' : '&#9662;';
+  });
+  renderSetList();
+  render();
+}
+boot();
+
+/* Read-only test hook. Nothing here writes anywhere; it exists so the
+   verification pass can drive the same tap handler a student drives. */
+window.SaferRoads = {
+  state: state,
+  sets: SETS,
+  tap: tapYear,
+  setSet: pickSet,
+  clear: clearSpan,
+  readoutText: function () { return S.roBody.textContent; },
+  axisLabels: function (panelIndex) {
+    var out = [];
+    var texts = S.plot.querySelectorAll('.ax-label');
+    for (var i = 0; i < texts.length; i++) out.push(texts[i].textContent);
+    return out;
+  },
+  langCounts: function () {
+    return {
+      en: document.querySelectorAll('.lang-en, tspan.lang-en').length,
+      es: document.querySelectorAll('.lang-es, tspan.lang-es').length
+    };
+  }
+};
+})();
+</script>
+</body>
+</html>
