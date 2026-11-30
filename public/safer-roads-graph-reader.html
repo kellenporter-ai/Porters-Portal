@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Safer Roads Graph Reader | Lector de Graficas</title>
+<title>Safer Roads Graph Reader | Lector de Gr&aacute;ficas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,10 +34,52 @@ button{font-family:inherit;font-size:inherit;color:inherit;background:none;borde
 :focus-visible{outline:2px solid var(--slate);outline-offset:2px}
 
 /* ---------- bilingual inline span pairs ---------- */
-/* "Both" mode sets lang-en AND lang-es together, so these rules must not fire
-   when both are present. Scoped to the exclusive single-language states. */
-body.lang-en:not(.lang-es) .lang-es{display:none}
-body.lang-es:not(.lang-en) .lang-en{display:none}
+/* Visibility is driven by body.show-en / body.show-es, never by a class named
+   .lang-en or .lang-es on the body: those names belong only to the span pairs,
+   and a body carrying one would match the counting selectors itself. */
+body.show-en:not(.show-es) .lang-es{display:none}
+body.show-es:not(.show-en) .lang-en{display:none}
+/* Both mode: stack the pair so the two languages never run together inline.
+   Compact chrome (picker rows, buttons, panel headers, table) keeps the pair
+   on one line because stacking there would double the row height. */
+body.show-en.show-es .lang-es{display:block;margin-top:.12em;font-weight:inherit}
+body.show-en.show-es .lang-es::before{
+  content:"";display:block;height:1px;width:24px;margin:.34em 0 .3em;
+  background:rgba(26,26,26,.22);
+}
+body.show-en.show-es .seg .lang-es,
+body.show-en.show-es .panel-h .lang-es,
+body.show-en.show-es table.rd .lang-es,
+body.show-en.show-es #chartUnits .lang-es,
+body.show-en.show-es #clearBtn .lang-es,
+body.show-en.show-es #tableToggle .lang-es{display:inline;margin-top:0}
+/* inline pairs in compact chrome get a visible separator, never a bare join */
+body.show-en.show-es .seg .lang-es::before{content:" / ";display:inline;height:auto;width:auto;margin:0;background:none}
+body.show-en.show-es .panel-h .lang-es::before,
+body.show-en.show-es #chartUnits .lang-es::before,
+body.show-en.show-es #clearBtn .lang-es::before,
+body.show-en.show-es table.rd .lang-es::before,
+body.show-en.show-es #tableToggle .lang-es::before{
+  content:" / ";display:inline;height:auto;width:auto;margin:0 0 0 .25em;background:none;
+}
+body.show-en.show-es #chartHead{flex-wrap:wrap;row-gap:0;margin-bottom:0}
+body.show-en.show-es #chartUnits{white-space:nowrap}
+body.show-en.show-es #chartTitle{font-size:17px}
+/* set picker: name and unit each carry a stacked pair, sized to fit */
+body.show-en.show-es .setbtn .n .lang-es{font-size:10.5px;line-height:1.15;margin-top:0;color:var(--ink-55);font-weight:500}
+body.show-en.show-es .setbtn .u .lang-en{font-size:9px;line-height:1.1;letter-spacing:.02em}
+body.show-en.show-es .setbtn .u .lang-es{font-size:9px;line-height:1.1;letter-spacing:.02em;margin-top:0}
+body.show-en.show-es .setbtn .u .lang-es::before,
+body.show-en.show-es .setbtn .n .lang-es::before{display:none}
+/* eyebrow and subtitle: stacked, no rule */
+body.show-en.show-es .eyebrow .lang-es,
+body.show-en.show-es .hdr-sub .lang-es{display:block;margin-top:0;font-weight:inherit}
+body.show-en.show-es .eyebrow .lang-es::before,
+body.show-en.show-es .hdr-sub .lang-es::before,
+body.show-en.show-es .ax-gloss .lang-es,
+body.show-en.show-es .series-tag .lang-es{margin-top:0}
+body.show-en.show-es .ax-gloss .lang-es::before,
+body.show-en.show-es .series-tag .lang-es::before{content:" / ";display:inline;height:auto;width:auto;margin:0 .2em;background:none}
 
 /* ---------- header (framed, not fixed) ---------- */
 #hdr{
@@ -48,12 +90,17 @@ body.lang-es:not(.lang-en) .lang-en{display:none}
   height:100%;max-width:1920px;margin:0 auto;padding:0 18px;
   display:flex;align-items:center;gap:16px;
 }
-.hdr-title{min-width:0;flex:1 1 auto}
+.hdr-title{min-width:0;flex:1 1 auto;overflow:hidden}
+.hdr-title .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-55);display:block}
 #hdr h1{
-  font-family:var(--display);font-weight:800;font-size:21px;line-height:1.1;letter-spacing:-.02em;margin-top:1px;
+  font-family:var(--display);font-weight:800;font-size:21px;line-height:1.12;letter-spacing:-.02em;margin-top:1px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+/* In both mode the header shows one title only: the Spanish line lives in the
+   eyebrow-free body already, and a wrapped h1 would grow the fixed header. */
+body.show-en.show-es #hdr h1 .lang-es{display:none}
+body.show-es:not(.show-en) #hdr h1 .lang-en{display:none}
 .hdr-sub{font-size:12.5px;color:var(--ink-55);font-weight:500}
 
 .seg{display:inline-flex;border:var(--dash);border-radius:8px;overflow:hidden;min-height:40px;background:rgba(255,255,255,.36)}
@@ -63,17 +110,18 @@ body.lang-es:not(.lang-en) .lang-en{display:none}
   display:inline-flex;align-items:center;justify-content:center;
 }
 .seg button + button{border-left:var(--dash)}
-.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-.seg button:not([aria-pressed="true"]):hover{background:var(--ink-08)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}.seg button:not([aria-pressed="true"]):hover{background:var(--ink-08)}
 
 /* ---------- workspace ---------- */
 #app{
-  max-width:1920px;margin:0 auto;padding:12px 18px 18px;
-  display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;
+  max-width:1920px;margin:0 auto;padding:8px 18px 0;
+  display:grid;grid-template-columns:210px minmax(0,1fr);gap:12px;
   align-items:start;
 }
-.col-left{display:flex;flex-direction:column;gap:10px;min-width:0}
-.col-right{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+.col-left{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;max-height:calc(100vh - var(--header-h) - 16px)}
+.col-left .panel{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#setList{overflow-y:auto;min-height:0}
+.col-right{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 
 .panel{border:var(--dash);border-radius:10px;background:rgba(255,255,255,.34)}
 .panel-h{
@@ -82,26 +130,26 @@ body.lang-es:not(.lang-en) .lang-en{display:none}
 }
 
 /* set picker */
-#setList{list-style:none;padding:6px;display:flex;flex-direction:column;gap:2px}
+#setList{list-style:none;padding:4px;display:flex;flex-direction:column;gap:1px}
 .setbtn{
-  width:100%;min-height:44px;border-radius:7px;padding:6px 9px;text-align:left;
-  display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:2px;
+  width:100%;min-height:44px;border-radius:7px;padding:3px 8px;text-align:left;
+  display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:1px;
   border:1px solid transparent;
 }
 .setbtn:hover{background:var(--ink-08)}
 .setbtn[aria-current="true"]{border-color:var(--ink);background:rgba(255,255,255,.7)}
-.setbtn .k{font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.02em;color:var(--ink-55)}
+.setbtn .k{font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.02em;color:var(--ink-55)}
 .setbtn[aria-current="true"] .k{color:var(--ink)}
-.setbtn .n{font-size:13px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
-.setbtn .u{font-size:10.5px;font-weight:500;letter-spacing:.04em;color:var(--ink-55);text-transform:uppercase;line-height:1.2}
+.setbtn .n{font-size:12px;font-weight:600;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setbtn .u{font-size:10px;font-weight:500;letter-spacing:.03em;color:var(--ink-55);text-transform:uppercase;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .setbtn .n,.setbtn .u{grid-column:2}
 
 /* four moves strip (demo only) */
-#moves{border:var(--dash);border-radius:10px;padding:9px 11px 10px;background:rgba(58,90,120,.06)}
-#moves .mv-h{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--slate);margin-bottom:6px}
-#moves ol{list-style:none;counter-reset:mv;display:flex;flex-direction:column;gap:5px}
+#moves{border:var(--dash);border-radius:10px;padding:7px 10px 8px;background:rgba(58,90,120,.06)}
+#moves .mv-h{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--slate);margin-bottom:4px}
+#moves ol{list-style:none;counter-reset:mv;display:flex;flex-direction:column;gap:3px}
 #moves li{
-  counter-increment:mv;position:relative;padding-left:20px;font-size:12.5px;font-weight:500;line-height:1.35;color:var(--ink-70);
+  counter-increment:mv;position:relative;padding-left:18px;font-size:11.5px;font-weight:500;line-height:1.3;color:var(--ink-70);
 }
 #moves li::before{
   content:counter(mv);position:absolute;left:0;top:1px;width:15px;height:15px;border-radius:50%;
@@ -111,15 +159,24 @@ body.lang-es:not(.lang-en) .lang-en{display:none}
 
 /* chart card */
 #chartCard{
-  border:var(--dash);border-radius:12px;padding:12px 14px 10px;
+  border:var(--dash);border-radius:12px;padding:9px 14px 6px;
   background:linear-gradient(180deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.28) 100%);
 }
 #chartHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:2px}
 #chartTitle{font-family:var(--display);font-weight:800;font-size:19px;letter-spacing:-.02em;line-height:1.1}
 #chartUnits{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-55)}
 #chartSub{font-size:12.5px;color:var(--ink-55);font-weight:500;line-height:1.35;margin-top:2px}
-#plotWrap{position:relative;width:100%}
-#plot{display:block;width:100%;height:auto;overflow:visible;touch-action:manipulation}
+#plotWrap{position:relative;width:100%;display:flex;justify-content:center}
+#plot{
+  display:block;overflow:visible;touch-action:manipulation;
+  /* Size by available height first, then let width follow the ratio. This is
+     what keeps the graph inside a 1366x768 Chromebook without scrolling. */
+  width:100%;height:auto;aspect-ratio:1060 / 440;
+  max-height:calc(100vh - 400px);max-width:calc((100vh - 400px) * 2.41);
+}
+/* A set whose subtitle is a full sentence needs one more line of room. */
+body.long-sub #plot{max-height:calc(100vh - 430px);max-width:calc((100vh - 430px) * 2.41)}
+}
 #plot text{font-family:var(--body);user-select:none}
 
 /* svg element classes (styling lives here, not in attributes) */
@@ -140,7 +197,7 @@ body.lang-es:not(.lang-en) .lang-en{display:none}
 .series-dot.three.is-active{fill:var(--teal)}
 .series-dot.ruled{fill:var(--ink);stroke:var(--paper);stroke-width:2}
 .span-line{stroke:var(--slate);stroke-width:4;stroke-linecap:round;fill:none;opacity:.92}
-.span-gap{stroke:var(--slate);stroke-width:4;stroke-dasharray:2 4;stroke-linecap:round;fill:none;opacity:.6}
+.span-gap{stroke:var(--ink-55);stroke-width:3;stroke-dasharray:3 5;stroke-linecap:round;fill:none;opacity:.75}
 .ruler{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 3;fill:none}
 .ruler-tip{fill:var(--ink)}
 .hoverhit{fill:transparent;cursor:pointer}
@@ -157,7 +214,7 @@ body.lang-es:not(.lang-en) .lang-en{display:none}
 
 /* readout */
 #readout{
-  border:var(--dash);border-radius:10px;padding:10px 13px 11px;min-height:86px;
+  border:var(--dash);border-radius:10px;padding:6px 13px 6px;min-height:0;
   background:rgba(255,255,255,.5);
 }
 #readout .ro-h{
@@ -165,6 +222,15 @@ body.lang-es:not(.lang-en) .lang-en{display:none}
   display:flex;align-items:center;justify-content:space-between;gap:10px;
 }
 #readout .ro-body{font-size:15px;font-weight:600;line-height:1.42;margin-top:4px}
+/* Default: one language per line (only visible when both are on). The
+   hide rules below must win over this display:block, so they are declared
+   with the body state in front of them. */
+#readout .ro-body .lang-en{display:inline}
+#readout .ro-body .lang-es{display:block;margin-top:1px;font-weight:500}
+body.show-en.show-es #readout .ro-body .lang-es{display:block;margin-top:1px}
+body.show-en:not(.show-es) #readout .ro-body .lang-es{display:none}
+body.show-es:not(.show-en) #readout .ro-body .lang-en{display:none}
+body.show-es:not(.show-en) #readout .ro-body .lang-es{margin-top:0}
 #readout .ro-body .q{color:var(--ink-55);font-weight:500}
 #readout .ro-body .up,.ro-body .down{font-family:var(--display);font-weight:800}
 #readout .ro-body em{font-style:normal;font-weight:700}
@@ -178,7 +244,7 @@ body.lang-es:not(.lang-en) .lang-en{display:none}
 .ro-clear:hover{border-color:var(--ink);color:var(--ink)}
 
 /* data table */
-#tablePanel{border-top:var(--dash);margin-top:4px;padding-top:8px}
+#tablePanel{border-top:var(--dash);margin-top:2px;padding-top:4px}
 #tableToggle{
   min-height:40px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
   font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-55);
@@ -198,7 +264,7 @@ table.rd tr.is-brk td{color:var(--ink-55)}
 table.rd .brnote{display:block;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-55)}
 
 /* help line */
-#footnote{font-size:11.5px;color:var(--ink-55);font-weight:500;padding:0 2px;line-height:1.4}
+#footnote{font-size:11.5px;color:var(--ink-55);font-weight:500;padding:4px 2px 0;line-height:1.35;border-top:var(--dash);margin-top:4px}
 
 /* ---------- responsive ---------- */
 @media (max-width:1120px){
@@ -217,7 +283,7 @@ table.rd .brnote{display:block;font-size:10px;font-weight:600;letter-spacing:.04
 }
 </style>
 </head>
-<body class="lang-en">
+<body class="show-en show-es">
 
 <header id="hdr">
   <div class="hdr-in">
@@ -227,9 +293,9 @@ table.rd .brnote{display:block;font-size:10px;font-weight:600;letter-spacing:.04
     </div>
     <div class="hdr-sub"><span class="lang-en">Tap one year, then tap a second year.</span><span class="lang-es">Toca un a&ntilde;o, luego toca un segundo a&ntilde;o.</span></div>
     <div class="seg" role="group" aria-label="Language / Idioma">
-      <button type="button" id="langEn" aria-pressed="true">EN</button>
+      <button type="button" id="langEn" aria-pressed="false">EN</button>
       <button type="button" id="langEs" aria-pressed="false">ES</button>
-      <button type="button" id="langBoth" aria-pressed="false"><span class="lang-en">Both</span><span class="lang-es">Ambos</span></button>
+      <button type="button" id="langBoth" aria-pressed="true"><span class="lang-en">Both</span><span class="lang-es">Ambos</span></button>
     </div>
   </div>
 </header>
@@ -259,7 +325,7 @@ table.rd .brnote{display:block;font-size:10px;font-weight:600;letter-spacing:.04
       </div>
       <div id="chartSub"></div>
       <div id="plotWrap">
-        <svg id="plot" viewBox="0 0 1060 470" preserveAspectRatio="xMidYMid meet"
+        <svg id="plot" viewBox="0 0 1060 440" preserveAspectRatio="xMidYMid meet"
              role="img" aria-labelledby="chartTitle" aria-describedby="plotDesc"></svg>
         <div id="plotDesc" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
       </div>
@@ -277,8 +343,8 @@ table.rd .brnote{display:block;font-size:10px;font-weight:600;letter-spacing:.04
         </button>
         <div id="tableWrap" hidden></div>
       </div>
+      <p id="footnote"><span class="lang-en">This tool only reports the span you picked. It does not decide what the graph means.</span><span class="lang-es">Esta herramienta solo informa el tramo que elegiste. No decide lo que significa la gr&aacute;fica.</span></p>
     </section>
-    <p id="footnote"><span class="lang-en">This tool only reports the span you picked. It does not decide what the graph means.</span><span class="lang-es">Esta herramienta solo informa el tramo que elegiste. No decide lo que significa la gr&aacute;fica.</span></p>
   </div>
 </main>
 
@@ -288,7 +354,7 @@ table.rd .brnote{display:block;font-size:10px;font-weight:600;letter-spacing:.04
 
 /* Default to English. "Both" stays available as a deliberate choice, but it
    doubles every label inline and is unreadable as a default. */
-var EN = true, ES = false;
+var EN = true, ES = true;
 
 /* Number formatting is PER LANGUAGE, not per session state. In Both mode the
    same value appears in an English sentence and a Spanish sentence on the same
@@ -522,8 +588,11 @@ var Y0 = 1996, Y1 = 2021;
    Drawn in SVG units. At 1366x768 the plot renders at about 850 wide, so
    one unit is roughly 0.8 CSS px and 13 units reads as 10.5px text.
    ===================================================================== */
-var VB_W = 1060, PAD_L = 72, PAD_R = 22, PAD_T = 26;
-var PAD_B = 54, GAP = 34;
+var VB_W = 1060, PAD_L = 72, PAD_R = 22, PAD_T = 42;
+/* GAP must clear both the panel title band (drawn at g.top - 12) and the
+   previous panel's year labels, or the second panel's title lands on its own
+   top tick label. */
+var PAD_B = 54, GAP = 52;
 function axisX(year) {
   return { x0: PAD_L, x1: VB_W - PAD_R, f: function (y) {
     return PAD_L + (y - Y0) / (Y1 - Y0) * (VB_W - PAD_R - PAD_L);
@@ -531,11 +600,15 @@ function axisX(year) {
 }
 function panelGeom(set) {
   var panels = set.panels, n = panels.length;
-  var VB_H = 470;
-  var totalH = VB_H - PAD_T - PAD_B - GAP * (n - 1);
+  var VB_H = 440;
+  /* Each panel below the first needs a title band above its plot area, or the
+     title lands on that panel's own top tick label. TITLE_BAND is reserved
+     out of the plot height for every panel after the first. */
+  var TITLE_BAND = (n > 1) ? 18 : 0;
+  var totalH = VB_H - PAD_T - PAD_B - GAP * (n - 1) - TITLE_BAND * (n - 1);
   var h = totalH / n, out = [], i;
   for (i = 0; i < n; i++) {
-    var top = PAD_T + i * (h + GAP);
+    var top = PAD_T + i * (h + TITLE_BAND + GAP);
     /* The plotting rectangle stops above the year labels. */
     out.push({ top: top, axisH: h - 30, y0: top + h - 30 });
   }
@@ -566,8 +639,6 @@ function svgEl(tag, attrs, cls) {
   return e;
 }
 function clearNode(n) { while (n.firstChild) n.removeChild(n.firstChild); }
-var VB_H = 470;
-var GEO = null;
 function pickSet(id) {
   state.setId = id;
   state.sel = [];
@@ -657,12 +728,13 @@ function drawAxis(svg, panel, g, dec) {
     tx.textContent = String(i);
     svg.appendChild(tx);
   }
-  /* x axis title: tspan pair so both languages stay in the DOM */
+  /* x axis title. Two tspans would render as one jammed word ("YearAño") in
+     both mode, so the English span hides whenever Spanish is showing; the axis
+     is unambiguous from the year labels either way. */
   var xt = svgEl('text', { x: (ax.x0 + ax.x1) / 2, y: g.y0 + 44, 'text-anchor': 'middle' }, 'ax-title');
-  xt.appendChild(tspan('lang-en', 'Year'));
-  xt.appendChild(tspan('lang-es', 'A\u00f1o'));
-  svg.appendChild(xt);
-}
+  xt.appendChild(tspan('axis-lang lang-en', 'Year'));
+  xt.appendChild(tspan('axis-lang lang-es', 'A\u00f1o'));
+  svg.appendChild(xt);}
 function tspan(cls, text) {
   var t = document.createElementNS(NS, 'tspan');
   t.setAttribute('class', cls);
@@ -733,6 +805,28 @@ function drawBreak(svg, panel, g) {
   svg.appendChild(svgEl('line', { x1: xb, y1: g.top - 2, x2: xb, y2: g.y0 + 2 }, 'break-line'));
   svg.appendChild(svgEl('circle', { cx: xb, cy: g.top - 4, r: 3.2 }, 'ruler-tip'));
   svg.appendChild(svgEl('circle', { cx: xb, cy: g.y0 + 4, r: 3.2 }, 'ruler-tip'));
+
+  /* Label sits above the plot area, anchored to the divider and clamped so it
+     never runs off the card edge. */
+  var ly = g.top - 8;
+  var lb = svgEl('text', { x: xb, y: ly, 'text-anchor': 'middle' }, 'break-label');
+  lb.appendChild(tspan('lang-en', 'Counted differently after ' + panel.breakYear + '  '));
+  lb.appendChild(tspan('lang-es', '/ Contado de otra forma despu\u00e9s de ' + panel.breakYear));
+  svg.appendChild(lb);
+
+  /* Measure, then place the paper box behind the text and keep the text
+     inside the plot width. Measurement needs the text in the document. */
+  var bbox = null;
+  try { bbox = lb.getBBox(); } catch (e) { bbox = null; }
+  var w = bbox && isFinite(bbox.width) ? bbox.width : 170;
+  var cx = Math.min(Math.max(xb, PAD_L + w / 2 + 4), VB_W - PAD_R - w / 2 - 4);
+  lb.setAttribute('x', cx);
+  var bg = svgEl('rect', {
+    x: cx - w / 2 - 5, y: ly - 9.5, width: w + 10, height: 14, rx: 3
+  }, 'break-box');
+  svg.insertBefore(bg, lb);
+  /* connector from the label box down to the divider head */
+  svg.appendChild(svgEl('line', { x1: xb, y1: ly + 3, x2: xb, y2: g.top - 4 }, 'break-line'));
 }
 
 function drawSpan(svg, panel, g, a, b) {
@@ -789,6 +883,7 @@ function render() {
     S.sub.innerHTML = bi('Two panels, each with its own axis. Read them one at a time.',
       'Dos paneles, cada uno con su propio eje. L&eacute;elos uno a la vez.');
   }
+  document.body.classList.toggle('long-sub', !!p0.subEn);
 
   for (p = 0; p < set.panels.length; p++) {
     var panel = set.panels[p], g = geos[p];
@@ -802,7 +897,7 @@ function render() {
     /* panel title and unit. The header already carries the single-panel title,
        so only draw it in-plot when there is more than one panel. */
     if (set.panels.length > 1) {
-    var t = svgEl('text', { x: 14, y: g.top - 12 }, 'ax-title');
+    var t = svgEl('text', { x: 14, y: g.top - 20 }, 'ax-title');
     t.appendChild(tspan('lang-en', panel.titleEn.replace(/&[a-z]+;/g, function (m) {
       var d = document.createElement('span'); d.innerHTML = m; return d.textContent;
     })));
@@ -1004,17 +1099,23 @@ function renderTable() {
 function applyLang() {
   var b = document.body, en = document.getElementById('langEn'),
       es = document.getElementById('langEs'), both = document.getElementById('langBoth');
-  b.classList.toggle('lang-en', EN);
-  b.classList.toggle('lang-es', ES);
-  b.classList.toggle('lang-both', EN && ES);
+  b.classList.toggle('show-en', EN);
+  b.classList.toggle('show-es', ES);
   en.setAttribute('aria-pressed', (EN && !ES) ? 'true' : 'false');
   es.setAttribute('aria-pressed', (ES && !EN) ? 'true' : 'false');
   both.setAttribute('aria-pressed', (EN && ES) ? 'true' : 'false');
-  /* SVG tspans follow the same rules, set once per element. */
+  /* SVG tspans follow the same rules, set once per element. The x axis title
+     is the one pair that must not double up when both languages show. */
   var nodes = S.plot.querySelectorAll('.lang-en,.lang-es');
   for (var i = 0; i < nodes.length; i++) {
     var n = nodes[i];
-    n.style.display = (n.classList.contains('lang-en') ? EN : ES) ? '' : 'none';
+    var show;
+    if (n.classList.contains('lang-en')) {
+      show = EN && !(ES && n.classList.contains('axis-lang'));
+    } else {
+      show = ES;
+    }
+    n.style.display = show ? '' : 'none';
   }
 }
 
