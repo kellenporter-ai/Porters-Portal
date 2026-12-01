@@ -8,6 +8,7 @@ import {
   buildXPUpdates,
   generateCorrelationId,
   logWithCorrelation,
+  safeCurrency,
 } from "./core";
 import { checkAndUnlockAchievements, writeAchievementNotifications } from "./achievements";
 import { generateLoot } from "./gamification-items";
@@ -678,7 +679,7 @@ export const answerBossEvent = onCall({ memory: "512MiB", timeoutSeconds: 120 },
         Object.assign(userUpdates, xpRes.updates);
       }
       if (rewardFlux > 0) {
-        const baseCurrency = userUpdates["gamification.currency"] ?? (latestGam.currency || 0);
+        const baseCurrency = safeCurrency(userUpdates["gamification.currency"] ?? latestGam.currency);
         userUpdates["gamification.currency"] = baseCurrency + rewardFlux;
       }
       if (rewardItemRarity) {
@@ -1191,7 +1192,7 @@ export const medevacBoss = onCall({ memory: "256MiB", timeoutSeconds: 60 }, asyn
       medevacResetAt: latestGam.medevacResetAt,
     });
 
-    const balance = latestGam.currency || 0;
+    const balance = safeCurrency(latestGam.currency);
     if (balance < state.cost) {
       return { error: "INSUFFICIENT_FLUX" as const, cost: state.cost, balance };
     }

@@ -1,4 +1,4 @@
-import { buildXPUpdates, generateCorrelationId, logWithCorrelation } from "./core";
+import { buildXPUpdates, generateCorrelationId, logWithCorrelation, safeCurrency } from "./core";
 
 // Inline achievement definitions (cannot import from ../../lib/ due to tsconfig rootDir)
 // Keep in sync with lib/achievements.ts — condition types and targets are authoritative here.
@@ -150,7 +150,7 @@ export function checkAndUnlockAchievements(
         ...gam,
         xp: projectedXp,
         level: projectedLevel,
-        currency: pendingUpdates["gamification.currency"] ?? (gam.currency || 0),
+        currency: safeCurrency(pendingUpdates["gamification.currency"] ?? gam.currency),
       },
     };
     const xpResult = buildXPUpdates(projectedData, totalXpReward);
@@ -159,8 +159,13 @@ export function checkAndUnlockAchievements(
 
   // Grant Flux reward
   if (totalFluxReward > 0) {
-    const baseCurrency = rewardUpdates["gamification.currency"] ?? (pendingUpdates["gamification.currency"] ?? (gam.currency || 0));
-    rewardUpdates["gamification.currency"] = (baseCurrency as number) + totalFluxReward;
+    // Layered on top of any XP/level-up currency already queued. Both sources
+    // go through safeCurrency: a NaN arriving from either the stored balance or
+    // a pending update would otherwise make this sum NaN and kill the wallet.
+    const baseCurrency = safeCurrency(
+      rewardUpdates["gamification.currency"] ?? pendingUpdates["gamification.currency"] ?? gam.currency,
+    );
+    rewardUpdates["gamification.currency"] = baseCurrency + totalFluxReward;
   }
 
   return { newUnlocks, rewardUpdates };

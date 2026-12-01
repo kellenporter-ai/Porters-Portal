@@ -12,6 +12,7 @@ import {
   Affix,
   generateCorrelationId,
   logWithCorrelation,
+  safeCurrency,
 } from "./core";
 import { checkAndUnlockAchievements, writeAchievementNotifications } from "./achievements";
 
@@ -701,7 +702,7 @@ export const useConsumable = onCall({ memory: "256MiB", timeoutSeconds: 60 }, as
 
     const userData = userSnap.data()!;
     const gam = userData.gamification || {};
-    const currency = gam.currency || 0;
+    const currency = safeCurrency(gam.currency);
 
     if (currency < cost) throw new HttpsError("failed-precondition", "Insufficient Cyber-Flux.");
 
@@ -727,7 +728,10 @@ export const useConsumable = onCall({ memory: "256MiB", timeoutSeconds: 60 }, as
         break;
     }
 
-    t.update(userRef, { "gamification.currency": admin.firestore.FieldValue.increment(-cost) });
+    // Explicit subtraction rather than FieldValue.increment(-cost): an increment
+    // applied to a NaN field is NaN, so the poisoned value would survive every
+    // purchase forever. `currency` is already safeCurrency-guarded above.
+    t.update(userRef, { "gamification.currency": currency - cost });
     t.update(progressRef, { attempts: progress.attempts });
 
     return { consumableId, effect: effectResult, remainingCurrency: currency - cost };

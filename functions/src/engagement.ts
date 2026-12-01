@@ -17,6 +17,7 @@ import {
   computePlausibilityScore,
   generateCorrelationId,
   logWithCorrelation,
+  safeCurrency,
 } from "./core";
 import {
   generateLoot,
@@ -878,7 +879,7 @@ export const claimDailyLogin = onCall({ memory: "256MiB", timeoutSeconds: 60 }, 
     };
 
     // Add daily login flux ON TOP of any level-up currency bonus
-    const baseCurrency = xpResult.updates["gamification.currency"] ?? (gam.currency || 0);
+    const baseCurrency = safeCurrency(xpResult.updates["gamification.currency"] ?? gam.currency);
     updates["gamification.currency"] = baseCurrency + reward.flux;
 
     transaction.update(userRef, updates);
@@ -1002,7 +1003,7 @@ export const spinFortuneWheel = onCall({ memory: "256MiB", timeoutSeconds: 60 },
       "gamification.lastWheelSpin": today,
     };
     // Free spin: no cost, so currency only ever goes up from a FLUX prize.
-    let currencyAfter = gam.currency || 0;
+    let currencyAfter = safeCurrency(gam.currency);
 
     let rewardDescription = "";
 
@@ -1012,7 +1013,7 @@ export const spinFortuneWheel = onCall({ memory: "256MiB", timeoutSeconds: 60 },
       // If level-up occurred, buildXPUpdates already set currency to (old + 100).
       // We need to layer the wheel cost deduction on top of that.
       if (xpResult.leveledUp) {
-        currencyAfter = xpResult.updates["gamification.currency"] as number;
+        currencyAfter = safeCurrency(xpResult.updates["gamification.currency"]);
       }
       rewardDescription = `${prize.value} XP`;
     } else if (prize.type === "FLUX") {
@@ -1062,8 +1063,9 @@ export const spinFortuneWheel = onCall({ memory: "256MiB", timeoutSeconds: 60 },
     // FLUX prize, so it is the final authority on currency.
     Object.assign(updates, wheelAchievementUpdates);
     if (wheelAchievementUpdates["gamification.currency"] !== undefined) {
-      // Achievement awarded flux — add on top of the wheel-cost-adjusted currency
-      updates["gamification.currency"] = (wheelAchievementUpdates["gamification.currency"] as number);
+      // Achievement awarded flux — already layered on the wheel-adjusted currency
+      // by checkAndUnlockAchievements, which routes through safeCurrency.
+      updates["gamification.currency"] = safeCurrency(wheelAchievementUpdates["gamification.currency"]);
     }
 
     transaction.update(userRef, updates);
@@ -1178,7 +1180,7 @@ export const addSocket = onCall({ memory: "256MiB", timeoutSeconds: 60 }, async 
     const data = userSnap.data()!;
     if (classType) assertEnrolled(data, classType);
     const { inventory } = getProfileData(data, classType);
-    const currency = data.gamification?.currency || 0;
+    const currency = safeCurrency(data.gamification?.currency);
 
     if (currency < SOCKET_ADD_COST) throw new HttpsError("failed-precondition", "Insufficient Cyber-Flux.");
 
@@ -1252,7 +1254,7 @@ export const socketGem = onCall({ memory: "256MiB", timeoutSeconds: 60 }, async 
     if (classType) assertEnrolled(data, classType);
     const { inventory } = getProfileData(data, classType);
     const gam = data.gamification || {};
-    const currency = gam.currency || 0;
+    const currency = safeCurrency(gam.currency);
     const gemsInventory = gam.gemsInventory || [];
 
     if (currency < ENCHANT_COST_VAL) throw new HttpsError("failed-precondition", "Insufficient Cyber-Flux.");
@@ -1328,7 +1330,7 @@ export const unsocketGem = onCall({ memory: "256MiB", timeoutSeconds: 60 }, asyn
     if (classType) assertEnrolled(data, classType);
     const { inventory } = getProfileData(data, classType);
     const gam = data.gamification || {};
-    const currency = gam.currency || 0;
+    const currency = safeCurrency(gam.currency);
     const gemsInventory = gam.gemsInventory || [];
 
     const itemIdx = inventory.findIndex((i: LootItem) => i.id === itemId);
@@ -1546,7 +1548,7 @@ export const claimKnowledgeLoot = onCall({ memory: "256MiB", timeoutSeconds: 60 
 
     if (gate.rewards.fluxBonus) {
       // Add flux ON TOP of any level-up currency bonus
-      const baseCurrency = xpResult.updates["gamification.currency"] ?? (gam.currency || 0);
+      const baseCurrency = safeCurrency(xpResult.updates["gamification.currency"] ?? gam.currency);
       updates["gamification.currency"] = baseCurrency + gate.rewards.fluxBonus;
     }
 
@@ -1583,11 +1585,11 @@ export const purchaseCosmetic = onCall({ memory: "256MiB", timeoutSeconds: 60 },
     const owned = gam.ownedCosmetics || [];
 
     if (owned.includes(cosmeticId)) throw new HttpsError("already-exists", "Already owned.");
-    if ((gam.currency || 0) < cosmetic.cost) throw new HttpsError("failed-precondition", "Insufficient Cyber-Flux.");
+    if (safeCurrency(gam.currency) < cosmetic.cost) throw new HttpsError("failed-precondition", "Insufficient Cyber-Flux.");
 
     transaction.update(userRef, {
       "gamification.ownedCosmetics": [...owned, cosmeticId],
-      "gamification.currency": (gam.currency || 0) - cosmetic.cost,
+      "gamification.currency": safeCurrency(gam.currency) - cosmetic.cost,
     });
 
     return { success: true };
@@ -1635,7 +1637,7 @@ export const claimDailyChallenge = onCall({ memory: "256MiB", timeoutSeconds: 60
     };
     if (fluxReward > 0) {
       // Add flux ON TOP of any level-up currency bonus
-      const baseCurrency = xpResult.updates["gamification.currency"] ?? (gam.currency || 0);
+      const baseCurrency = safeCurrency(xpResult.updates["gamification.currency"] ?? gam.currency);
       updates["gamification.currency"] = baseCurrency + fluxReward;
     }
 
@@ -1717,7 +1719,7 @@ export const purchaseFluxItem = onCall({ memory: "256MiB", timeoutSeconds: 60 },
 
     const userData = userSnap.data()!;
     const gam = userData.gamification || {};
-    const currency = gam.currency || 0;
+    const currency = safeCurrency(gam.currency);
 
     if (currency < item.cost) throw new HttpsError("failed-precondition", "Insufficient Cyber-Flux.");
 
@@ -1968,7 +1970,7 @@ export const respecSpecialization = onCall({ memory: "256MiB", timeoutSeconds: 6
       return { error: "SAME_SPECIALIZATION" as const, message: "You already have this specialization." };
     }
 
-    const balance = gam.currency || 0;
+    const balance = safeCurrency(gam.currency);
     if (balance < RESPEC_COST) {
       return { error: "INSUFFICIENT_FLUX" as const, cost: RESPEC_COST, balance };
     }

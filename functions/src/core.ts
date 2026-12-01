@@ -40,6 +40,31 @@ function guardNumber(name: string, value: unknown, defaultValue: number): number
   return value;
 }
 
+/**
+ * Coerce a stored Cyber-Flux balance into a finite non-negative number.
+ *
+ * WHY THIS EXISTS (2026-12-01, Aidan Hairston ticket): Firestore serialises NaN
+ * as `{ nan: true }` and the admin SDK decodes it back to a real NaN, so a single
+ * bad write poisons the field permanently (the next write just computes NaN again).
+ * The value is then invisible, because the two idioms this codebase mixes both
+ * hide it: `NaN || 0` is 0 (NaN is falsy), and `NaN ?? 0` is NaN (?? only catches
+ * null/undefined). So the student's UI showed a stale "580" while the server
+ * believed 0, every spend failed "Insufficient Cyber-Flux", and any writer that
+ * used `??` re-persisted NaN over the top.
+ *
+ * The arithmetic is what has to be guarded, not just the read: `x + NaN` is NaN
+ * no matter how clean `x` was. Every site that adds to or subtracts from the
+ * balance MUST route through this helper, otherwise a single reward written by
+ * an older deploy can silently zero a player's entire wallet again.
+ *
+ * Returns 0 for NaN/Infinity/non-numeric input and clamps negatives, so callers
+ * can subtract freely without re-checking.
+ */
+export function safeCurrency(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  return value < 0 ? 0 : value;
+}
+
 export function levelForXp(xp: number): number {
   if (!isValidNumber(xp)) {
     logger.warn(`Invalid XP value in levelForXp: ${xp}, defaulting to level 1`);
@@ -220,7 +245,9 @@ export function buildXPUpdates(
     "gamification.level": newLevel,
   };
   if (leveledUp) {
-    updates["gamification.currency"] = (gam.currency || 0) + 100;
+    // safeCurrency, not `|| 0`: a NaN balance survives `|| 0` and would
+    // re-poison the wallet on every level-up. See safeCurrency's doc comment.
+    updates["gamification.currency"] = safeCurrency(gam.currency) + 100;
     const spEarned = Array.from(
       { length: newLevel - currentLevel },
       (_, i) => currentLevel + 1 + i
