@@ -184,7 +184,7 @@ body.long-sub #plot{max-height:calc(100vh - 430px);max-width:calc((100vh - 430px
 .ax-label{fill:var(--ink);font-size:13px;font-weight:500}
 .ax-title{fill:var(--ink);font-size:13.5px;font-weight:700}
 .ax-gloss{fill:var(--ink-55);font-size:11.5px;font-weight:500}
-.series-line{fill:none;stroke:var(--slate);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.series-line{fill:none;stroke:var(--slate);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 .series-line.two{stroke:var(--ochre)}
 .series-line.three{stroke:var(--teal)}
 .series-dot{fill:var(--paper);stroke:var(--slate);stroke-width:1.75}
@@ -195,22 +195,26 @@ body.long-sub #plot{max-height:calc(100vh - 430px);max-width:calc((100vh - 430px
 .series-dot.three.is-active{fill:var(--teal)}
 .series-dot.ruled{fill:var(--ink);stroke:var(--paper);stroke-width:2}
 /* The span must never be confused with the data line it sits on. Ochre, and
-   drawn under the dots, so a small change still reads as a marked span. */
-.span-line{stroke:var(--ochre);stroke-width:4;stroke-linecap:round;fill:none;opacity:.95}
-.span-gap{stroke:var(--ink-55);stroke-width:3;stroke-dasharray:3 5;stroke-linecap:round;fill:none;opacity:.75}
-.ruler{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 3;fill:none}
-.ruler-tip{fill:var(--ink)}
+   drawn under the dots, so a small change still reads as a marked span.
+   Every drawn decoration below is display only (pointer-events:none): an SVG
+   stroke keeps its hit region even with fill:none, so an unguarded span line,
+   ruler, break label or legend tag painted over a dot swallowed the tap on that
+   curve. Dots and hit targets must be the only things that answer the pointer. */
+.span-line{stroke:var(--ochre);stroke-width:4;stroke-linecap:round;fill:none;opacity:.95;pointer-events:none}
+.span-gap{stroke:var(--ink-55);stroke-width:3;stroke-dasharray:3 5;stroke-linecap:round;fill:none;opacity:.75;pointer-events:none}
+.ruler{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 3;fill:none;pointer-events:none}
+.ruler-tip{fill:var(--ink);pointer-events:none}
 .hoverhit{fill:transparent;cursor:pointer}
 .hoverhit:focus{outline:none}
 .hoverhit:focus-visible + .series-dot,.hoverhit:focus-visible{stroke:var(--ink)}
 .band-shade{fill:rgba(26,26,26,.05)}
-.break-line{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:5 4;fill:none}
-.break-label{fill:var(--ink);font-size:10.5px;font-weight:600;letter-spacing:.02em}
-.break-box{fill:var(--paper);stroke:var(--ink-35);stroke-width:1}
-.series-tag{fill:var(--ink);font-size:12px;font-weight:700}
+.break-line{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:5 4;fill:none;pointer-events:none}
+.break-label{fill:var(--ink);font-size:10.5px;font-weight:600;letter-spacing:.02em;pointer-events:none}
+.break-box{fill:var(--paper);stroke:var(--ink-35);stroke-width:1;pointer-events:none}
+.series-tag{fill:var(--ink);font-size:12px;font-weight:700;pointer-events:none}
 .series-tag.two{fill:#8A6418}
 .series-tag.three{fill:#33574F}
-.panel-delim{stroke:var(--ink-18);stroke-width:1;stroke-dasharray:1 4}
+.panel-delim{stroke:var(--ink-18);stroke-width:1;stroke-dasharray:1 4;pointer-events:none}
 
 /* readout */
 #readout{
@@ -263,7 +267,7 @@ body.show-es:not(.show-en) #readout .ro-body .lang-es{margin-top:0}
 }
 </style>
 </head>
-<body class="show-en show-es">
+<body class="show-en">
 
 <header id="hdr">
   <div class="hdr-in">
@@ -273,9 +277,9 @@ body.show-es:not(.show-en) #readout .ro-body .lang-es{margin-top:0}
     </div>
     <div class="hdr-sub"><span class="lang-en">Tap one year, then tap a second year.</span><span class="lang-es">Toca un a&ntilde;o, luego toca un segundo a&ntilde;o.</span></div>
     <div class="seg" role="group" aria-label="Language / Idioma">
-      <button type="button" id="langEn" aria-pressed="false">EN</button>
+      <button type="button" id="langEn" aria-pressed="true">EN</button>
       <button type="button" id="langEs" aria-pressed="false">ES</button>
-      <button type="button" id="langBoth" aria-pressed="true"><span class="lang-en">Both</span><span class="lang-es">Ambos</span></button>
+      <button type="button" id="langBoth" aria-pressed="false"><span class="lang-en">Both</span><span class="lang-es">Ambos</span></button>
     </div>
   </div>
 </header>
@@ -327,7 +331,7 @@ body.show-es:not(.show-en) #readout .ro-body .lang-es{margin-top:0}
 
 /* Default to English. "Both" stays available as a deliberate choice, but it
    doubles every label inline and is unreadable as a default. */
-var EN = true, ES = true;
+var EN = true, ES = false;
 
 /* Number formatting is PER LANGUAGE, not per session state. In Both mode the
    same value appears in an English sentence and a Spanish sentence on the same
@@ -617,6 +621,8 @@ function pickSet(id) {
   state.setId = id;
   state.sel = [];
   state.hover = null;
+  crossPanelNote = false;
+  crossSeriesNote = false;
   renderSetList();
   render();
 }
@@ -737,45 +743,240 @@ function drawSeries(svg, panel, g, si) {
     svg.appendChild(svgEl('path', { d: d }, 'series-line' + (ser.style ? ' ' + ser.style : '')));
   }
 
-  /* Hit targets are created once per PANEL, not per series. Building them in
-     this loop meant a two-series panel got two stacked rects per year, so a
-     single tap fired tapYear twice. The 3ms stepInProgress guard was hiding
-     it; the duplication was real. */
-  /* The visible marks stay per series: each gets its own dot style. */
+  /* The visible marks stay per series: each gets its own dot style. The hit
+     targets are NOT created here: they are built once per (series, year) in
+     drawHitTargets, after every series of the panel has drawn. Building them
+     in this loop gave a two-series panel two stacked elements per year, so a
+     single tap fired tapYear twice. */
   for (i = 0; i < pts.length; i++) {
     (function (p) {
       var x = ax.f(p[0]), y = ys.v(p[1]);
-      var isSel = state.sel.some(function (s) { return s.p === panel._i && s.y === p[0]; });
+      var isSel = state.sel.some(function (s) {
+        return s.p === panel._i && s.s === si && s.y === p[0];
+      });
       svg.appendChild(svgEl('circle', { cx: x, cy: y, r: isSel ? 5.2 : 3.4, 'pointer-events': 'none' },
         'series-dot' + (ser.style ? ' ' + ser.style : '') + (isSel ? ' is-active' : '')));
     })(pts[i]);
   }
 }
 
-/* Every year is a hit target: an invisible 22-unit-wide band the full plot
-   height, so a year is grabbable anywhere up and down its column.
-   Call ONCE per panel, after all of that panel's series are drawn. */
-function drawHitTargets(svg, panel, g) {
-  var ax = axisX(), ys = yScale(panel, g);
-  var pts = panel.series[0].pts, i;
-  for (i = 0; i < pts.length; i++) {
-    (function (p) {
-      var x = ax.f(p[0]);
-      var hit = svgEl('rect', {
-        x: x - 11, y: g.top, width: 22, height: g.y0 - g.top,
-        tabindex: '0', role: 'button',
-        'aria-label': ('Year ' + p[0])
-      }, 'hoverhit');
-      hit.setAttribute('data-year', String(p[0]));
-      hit.setAttribute('data-panel', String(panel._i));
-      hit.addEventListener('click', function () { tapYear(panel._i, p[0]); });
-      hit.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapYear(panel._i, p[0]); }
-      });
-      svg.appendChild(hit);
-    })(pts[i]);
+/* One hit element per (series, year), created in this single place so a tap
+   can never fire twice.
+   - Single-series panel: an invisible 22-unit-wide band the full plot height,
+     so the only curve on the graph is grabbable anywhere up and down a column.
+   - Multi-series panel: a circular target centred on each curve's own dot, so
+     the tap lands on whichever curve the student aimed at.
+
+   Two curves on one panel cross, and where they do their dots sit only a few
+   units apart (set E: about 6 units at 2016). Fixed-radius circles would
+   overlap there, and the later-drawn curve would silently swallow the earlier
+   curve's tap. So the radius is CAPPED at just under half the smallest gap to
+   a dot on another curve, and every click is resolved to the nearest dot
+   centre inside the panel, which keeps the overlap safe at any zoom.
+
+   RADIUS ALONE IS NOT ENOUGH where the curves nearly COLLIDE. On set E panel 0
+   the 2014 dots are 0.96 units apart, which is 0.81 CSS px at the rendered
+   size: two 8-unit targets almost concentric, and a real tap 4.7px below the
+   small-cars dot resolved to big cars. Up to 8 CSS px of separation the radius
+   cannot be cut enough to help, because HIT_R_MIN keeps it above the gap. So
+   the two targets of a year are additionally pushed apart VERTICALLY by
+   HIT_NUDGE_CSS (below). The nudge moves the invisible hit circle only: the
+   visible dot is drawn in drawSeries and never moves, so the graph cannot
+   lie about a value. Both targets shift by the same amount in opposite
+   directions, so neither curve is favoured and their midpoint still sits on
+   the true average of the two values. */
+var HIT_R_MAX = 13;
+var HIT_R_MIN = 8;
+/* Target centres closer than this on screen get pushed apart. Measured in CSS
+   pixels, because the defect is about what a student's pointer can separate,
+   and converted to SVG units by the current plot-to-screen scale. */
+var HIT_NUDGE_CSS = 8;
+function seriesHitLabel(panel, si, year) {
+  var ser = panel.series[si];
+  if (!ser || !ser.nameEn) return 'Year ' + year;
+  return ser.nameEn + ', year ' + year;
+}
+/* Legend tags for a two-curve panel. They sit on the plot, so they are made
+   non-interactive: otherwise a dot whose ink falls under a label cannot be
+   tapped at all, because the label swallows the click. */
+function drawSeriesTags(svg, panel, g) {
+  if (panel.series.length < 2) return;
+  for (var si = 0; si < panel.series.length; si++) {
+    var s2 = panel.series[si];
+    var tag = svgEl('text', {
+      x: VB_W - PAD_R - 4, y: g.top + 13 + si * 15, 'text-anchor': 'end'
+    }, 'series-tag' + (s2.style ? ' ' + s2.style : ''));
+    tag.appendChild(tspan('lang-en', s2.nameEn));
+    tag.appendChild(biSep());
+    tag.appendChild(tspan('lang-es', dec(s2.nameEs)));
+    tag.setAttribute('pointer-events', 'none');
+    svg.appendChild(tag);
   }
 }
+function drawHitTargets(svg, panel, g) {
+  var ax = axisX(), ys = yScale(panel, g);
+  var multi = panel.series.length > 1;
+  var nBands = 0, nDots = 0, si, i, j;
+
+  /* Every dot on THIS panel, for the nearest-dot resolution below. Scoped to
+     the panel: across panels the year columns line up, so a global scan let a
+     dot in the lower panel win a tap aimed at the upper panel. */
+  var dots = [];
+  for (si = 0; si < panel.series.length; si++) {
+    var dpts = panel.series[si].pts;
+    for (i = 0; i < dpts.length; i++) {
+      dots.push({ s: si, y: dpts[i][0], x: ax.f(dpts[i][0]), yv: ys.v(dpts[i][1]) });
+    }
+  }
+
+  /* Smallest cross-curve separation anywhere on the panel. */
+  var gap = Infinity;
+  if (multi) {
+    for (i = 0; i < dots.length; i++) {
+      for (j = 0; j < dots.length; j++) {
+        if (dots[i].s === dots[j].s) continue;
+        var dd = Math.hypot(dots[i].x - dots[j].x, dots[i].yv - dots[j].yv);
+        if (dd < gap) gap = dd;
+      }
+    }
+  }
+  var hitR = multi ? Math.max(HIT_R_MIN, Math.min(HIT_R_MAX, gap / 2 - 0.5)) : HIT_R_MAX;
+
+  /* Vertical offset per (series, year) target. Empty on every single-series
+     panel: those keep the full-column band untouched. On a multi-series panel
+     a year whose two targets are closer than HIT_NUDGE_CSS on screen moves each
+     target away from the other by half the shortfall. The offsets are computed
+     from the TRUE dot positions and clamped so a whole circle stays inside the
+     plot band (g.top .. g.y0). */
+  var offsets = {};
+  var nudged = [];
+  if (multi) {
+    /* Screen scale of one SVG unit. This attribute is not a transform, so it
+       reports the CSS size of the viewBox; a headless or zero-size render gives
+       0, which is treated as "cannot measure" and leaves the targets alone. */
+    var plotBox = svg.getBoundingClientRect();
+    var vbBox = svg.viewBox.baseVal;
+    var cssPerUnit = (plotBox.height && vbBox.height) ? plotBox.height / vbBox.height : 0;
+    if (cssPerUnit > 0) {
+      var threshUnits = HIT_NUDGE_CSS / cssPerUnit;
+      for (si = 0; si < panel.series.length; si++) {
+        for (i = 0; i < panel.series[si].pts.length; i++) {
+          var other = null;
+          for (j = 0; j < panel.series.length; j++) {
+            if (j === si) continue;
+            var ov = ptAt(panel.series[j], panel.series[si].pts[i][0]);
+            if (ov !== null) { other = { s: j, v: ov }; break; }
+          }
+          /* Only one of the pair does the arithmetic (the lower series index),
+             so both targets get mirrored offsets and neither side is biased. */
+          if (!other || other.s !== si + 1) continue;
+          var vA = panel.series[si].pts[i][1], vB = other.v;
+          var yA = ys.v(vA), yB = ys.v(vB);
+          var d = Math.hypot(0, yA - yB);          /* same year: dx is 0 */
+          if (d >= threshUnits - 1e-9) continue;
+          /* Shortfall is split evenly: each centre moves a quarter of it, so the
+             final centre-to-centre distance becomes threshUnits. Never less
+             than the target diameter, so the two circles stay disjoint even if
+             the two values are identical or the radius is at its minimum. */
+          var move = Math.max(threshUnits - d, 2 * hitR) / 2;
+          /* Inside the same plot band the upper target is the smaller y. Points
+             sit between the top and bottom axes, so the clamped band leaves room
+             for the radius and the whole circle stays in the plot area. */
+          var lo = g.top + hitR, hi = g.y0 - hitR;
+          var up = Math.min(yA, yB), down = Math.max(yA, yB);
+          var upOff = Math.max(-move, lo - up);
+          var downOff = Math.min(move, hi - down);
+          var aIsUp = (yA < yB) || (yA === yB && si < other.s);
+          offsets[si + ':' + panel.series[si].pts[i][0]] = aIsUp ? upOff : downOff;
+          offsets[other.s + ':' + panel.series[si].pts[i][0]] = aIsUp ? downOff : upOff;
+          nudged.push({
+            year: panel.series[si].pts[i][0], s: si, s2: other.s,
+            gap: d, gapCss: d * cssPerUnit, move: move,
+            off: offsets[si + ':' + panel.series[si].pts[i][0]],
+            off2: offsets[other.s + ':' + panel.series[si].pts[i][0]]
+          });
+        }
+      }
+    }
+  }
+
+  /* Every target sits exactly on its own dot, except the near-collision nudge
+     above. The legend labels are non-interactive, so a dot under a label is
+     still reachable. */
+
+  for (si = 0; si < panel.series.length; si++) {
+    var pts = panel.series[si].pts;
+    for (i = 0; i < pts.length; i++) {
+      (function (si2, p) {
+        var x = ax.f(p[0]), year = p[0], hit;
+        /* Invisible hit centre. Identical to the true dot except where the
+           near-collision nudge is applied; the visible dot is untouched. */
+        var yHit = ys.v(p[1]) + (offsets[si2 + ':' + year] || 0);
+        if (multi) {
+          hit = svgEl('circle', {
+            cx: x, cy: yHit, r: hitR,
+            tabindex: '0', role: 'button',
+            'aria-label': seriesHitLabel(panel, si2, year)
+          }, 'hoverhit');
+          nDots++;
+        } else {
+          hit = svgEl('rect', {
+            x: x - 11, y: g.top, width: 22, height: g.y0 - g.top,
+            tabindex: '0', role: 'button',
+            'aria-label': ('Year ' + year)
+          }, 'hoverhit');
+          nBands++;
+        }
+        hit.setAttribute('data-year', String(year));
+        hit.setAttribute('data-panel', String(panel._i));
+        hit.setAttribute('data-series', String(si2));
+        hit.dataset.panel = String(panel._i);
+        hit.dataset.series = String(si2);
+        hit.dataset.year = String(year);
+        hit.dataset.hitCy = yHit.toFixed(3);
+        hit.dataset.trueCy = ys.v(p[1]).toFixed(3);
+
+        /* Resolve the tap to the NEAREST hit centre on this panel. The centres
+           carry the same vertical nudge as the targets, so near a collision a
+           tap below the pair still resolves to the lower target. A point event
+           already carries client coordinates; keyboard activation carries none
+           (0,0), so it keeps the element it was fired on. */
+        function pick(ev, fallbackS, fallbackY) {
+          var hasPt = ev && typeof ev.clientX === 'number' && (ev.clientX || ev.clientY);
+          if (!multi || !hasPt) return { s: fallbackS, y: fallbackY };
+          var box = svg.getBoundingClientRect();
+          var vb = svg.viewBox.baseVal;
+          var ux = (ev.clientX - box.left) * (vb.width / box.width) + vb.x;
+          var uy = (ev.clientY - box.top) * (vb.height / box.height) + vb.y;
+          var best = null;
+          for (var k = 0; k < dots.length; k++) {
+            var hy = dots[k].yv + (offsets[dots[k].s + ':' + dots[k].y] || 0);
+            var dist = Math.hypot(dots[k].x - ux, hy - uy);
+            if (!best || dist < best.dist) best = { dist: dist, s: dots[k].s, y: dots[k].y };
+          }
+          return best;
+        }
+        hit.addEventListener('click', function (ev) {
+          var t = pick(ev, si2, year);
+          tapYear(panel._i, t.s, t.y);
+        });
+        hit.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            tapYear(panel._i, si2, year);
+          }
+        });
+        svg.appendChild(hit);
+      })(si, pts[i]);
+    }
+  }
+  /* Last panel to draw wins these; they are read by the verification hook. */
+  lastHitCounts = {
+    bands: nBands, dots: nDots, radius: hitR, gap: (multi ? gap : null),
+    nudgeCss: HIT_NUDGE_CSS, nudged: nudged
+  };
+}
+var lastHitCounts = { bands: 0, dots: 0, radius: HIT_R_MAX, gap: null, nudged: [] };
 
 /* Dashed divider + marker + bilingual label. Drawn, never smoothed. */
 function drawBreak(svg, panel, g) {
@@ -809,9 +1010,11 @@ function drawBreak(svg, panel, g) {
   svg.appendChild(svgEl('line', { x1: xb, y1: ly + 3, x2: xb, y2: g.top - 4 }, 'break-line'));
 }
 
-function drawSpan(svg, panel, g, a, b) {
+function drawSpan(svg, panel, g, a, b, si) {
   var ax = axisX(), ys = yScale(panel, g);
-  var ya = ptAt(panel.series[0], a), yb = ptAt(panel.series[0], b);
+  var ser = panel.series[si || 0];
+  if (!ser) return;
+  var ya = ptAt(ser, a), yb = ptAt(ser, b);
   if (ya === null || yb === null) return;
   var xa = ax.f(a), xb = ax.f(b), va = ys.v(ya), vb = ys.v(yb);
 
@@ -865,14 +1068,21 @@ function render() {
     drawAxis(svg, panel, g, set.decimals);
     drawBreak(svg, panel, g);
     for (i = 0; i < panel.series.length; i++) drawSeries(svg, panel, g, i);
+    /* Legend first: it sits ON the plot, so the hit targets need its measured
+       extent in order to step around it. */
+    drawSeriesTags(svg, panel, g);
     drawHitTargets(svg, panel, g);
 
-    /* Draw the span ONLY on the panel that owns BOTH selected years. Without
-       this guard every panel received the same two years and drew its own
-       span, so one tap pair lit up every graph on screen at once. */
-    var spanOwns = state.sel.length === 2 && state.sel[0].p === p && state.sel[1].p === p;
+    /* Draw the span ONLY on the panel that owns BOTH selected years, AND only
+       on the curve both picks came from. Without the panel guard every panel
+       received the same two years and drew its own span, so one tap pair lit
+       up every graph on screen at once. Without the series guard a pair picked
+       on one curve also drew across the other curve in the same panel. */
+    var spanOwns = state.sel.length === 2 && state.sel[0].p === p &&
+      state.sel[1].p === p && state.sel[0].s === state.sel[1].s;
     drawSpan(svg, panel, g, spanOwns ? state.sel[0].y : null,
-             spanOwns ? state.sel[1].y : null);
+             spanOwns ? state.sel[1].y : null,
+             spanOwns ? state.sel[0].s : 0);
 
     /* panel title and unit. The header already carries the single-panel title,
        so only draw it in-plot when there is more than one panel. */
@@ -899,18 +1109,7 @@ function render() {
     /* series tags (two-series panels). Stacked on separate rows, right
        anchored: side by side they collided as soon as a bilingual tag doubled
        its width ("Small cars / Carros peque\u00f1osBig cars / Carros grandes"). */
-    if (panel.series.length > 1) {
-      for (var si = 0; si < panel.series.length; si++) {
-        var s2 = panel.series[si];
-        var tag = svgEl('text', {
-          x: VB_W - PAD_R - 4, y: g.top + 13 + si * 15, 'text-anchor': 'end'
-        }, 'series-tag' + (s2.style ? ' ' + s2.style : ''));
-        tag.appendChild(tspan('lang-en', s2.nameEn));
-        tag.appendChild(biSep());
-        tag.appendChild(tspan('lang-es', dec(s2.nameEs)));
-        svg.appendChild(tag);
-      }
-    }
+    drawSeriesTags(svg, panel, g);
     if (p < set.panels.length - 1) {
       svg.appendChild(svgEl('line', {
         x1: PAD_L - 10, y1: g.y0 + 30, x2: VB_W - PAD_R, y2: g.y0 + 30
@@ -938,26 +1137,41 @@ function renderMoves() {
    Tap 3 restarts the span at the new year. That is the whole interaction.
    ===================================================================== */
 var stepInProgress = false;
-function tapYear(panelIndex, year) {
+/* Set when a tap landed on a different line than the first pick, so the
+   readout can say why the first pick was replaced instead of dropping it. */
+var crossSeriesNote = false;
+function tapYear(panelIndex, seriesIndex, year) {
+  if (typeof seriesIndex === 'string' || seriesIndex === undefined) {
+    /* Tolerate the old two-argument call shape (panel, year) used by any
+       outside caller: it means curve 0. */
+    year = seriesIndex;
+    seriesIndex = 0;
+  }
   if (stepInProgress) return;
   stepInProgress = true;
   setTimeout(function () { stepInProgress = false; }, 3);
+  var si = (seriesIndex === undefined || seriesIndex === null) ? 0 : seriesIndex;
   /* A tap on a different graph than the first pick starts a new pair and says
      so. Asking for a span across two graphs would be a dual axis, but silently
-     discarding the first pick looks like the first tap was lost. */
+     discarding the first pick looks like the first tap was lost. The same holds
+     for a tap on a different line inside one panel: a span between two curves
+     is meaningless, so the first pick is replaced and the readout explains it. */
   crossPanelNote = false;
+  crossSeriesNote = false;
   if (state.sel.length === 0) {
-    state.sel = [{ p: panelIndex, y: year }];
+    state.sel = [{ p: panelIndex, s: si, y: year }];
   } else if (state.sel.length === 1) {
-    if (state.sel[0].p === panelIndex && state.sel[0].y !== year) {
-      state.sel = [state.sel[0], { p: panelIndex, y: year }];
+    var first = state.sel[0];
+    if (first.p === panelIndex && first.s === si && first.y !== year) {
+      state.sel = [first, { p: panelIndex, s: si, y: year }];
       state.sel.sort(function (a, b) { return a.y - b.y; });
     } else {
-      if (state.sel[0].p !== panelIndex) crossPanelNote = true;
-      state.sel = [{ p: panelIndex, y: year }];
+      if (first.p !== panelIndex) crossPanelNote = true;
+      else if (first.s !== si) crossSeriesNote = true;
+      state.sel = [{ p: panelIndex, s: si, y: year }];
     }
   } else {
-    state.sel = [{ p: panelIndex, y: year }];
+    state.sel = [{ p: panelIndex, s: si, y: year }];
   }
   render();
 }
@@ -998,6 +1212,13 @@ function renderReadout() {
         'Tocaste otra gr\u00e1fica, as\u00ed que esto empieza de nuevo. Elegiste ' +
           one.y + '. Ahora toca un segundo a\u00f1o en ESTA gr\u00e1fica.'
       );
+    } else if (crossSeriesNote) {
+      body.innerHTML = bi(
+        'You tapped a different line, so this is a new start. You picked ' +
+          one.y + '. Now tap a second year on THIS line.',
+        'Tocaste otra l\u00ednea, as\u00ed que esto empieza de nuevo. Elegiste ' +
+          one.y + '. Ahora toca un segundo a\u00f1o en ESTA l\u00ednea.'
+      );
     } else {
       body.innerHTML = bi(
         'You picked ' + one.y + '. Now tap a second year.',
@@ -1011,7 +1232,10 @@ function renderReadout() {
   var pIdx = state.sel[0].p;
   var panel = set.panels[pIdx];
   var a = state.sel[0].y, b = state.sel[1].y;
-  var series = panel.series[0];
+  /* Both picks share a panel and a curve by construction; read that curve, not
+     series[0], or a two-curve panel always reports the first curve. */
+  var sIdx = (state.sel[0].s === state.sel[1].s) ? state.sel[0].s : 0;
+  var series = panel.series[sIdx] || panel.series[0];
   var va = ptAt(series, a), vb = ptAt(series, b);
   /* A year with no data point yields null; subtracting nulls produces NaN
      and the span path renders nothing. Refuse rather than draw garbage. */
@@ -1040,14 +1264,37 @@ function renderReadout() {
   var aEn = fmtLang(va, decPlaces, false), aEs = fmtLang(va, decPlaces, true);
   var bEn = fmtLang(vb, decPlaces, false), bEs = fmtLang(vb, decPlaces, true);
   var amtEn = fmtLang(Math.abs(d), decPlaces, false), amtEs = fmtLang(Math.abs(d), decPlaces, true);
-  var wordEn = d > 0 ? 'more' : d < 0 ? 'fewer' : 'different';
-  var wordEs = d > 0 ? 'm\u00e1s' : d < 0 ? 'menos' : 'de diferencia';
+  /* The signed change below carries the direction, so the old size words are
+     no longer read. */
+
+  /* A named curve is prefixed so the number is unambiguous: on a two-curve
+     panel "the number went up" could be either line. An unnamed curve (every
+     single-series panel) keeps the original wording exactly. */
+  var serNameEn = series.nameEn ? dec(series.nameEn) : '';
+  var serNameEs = series.nameEs ? dec(series.nameEs) : '';
+  var leadEn = serNameEn ? serNameEn + ', ' + a + ' to ' + b + ': the number ' : '';
+  var leadEs = serNameEs ? serNameEs + ', ' + a + ' a ' + b + ': el n\u00famero ' : '';
+  var midEn = serNameEn ? '' : ('From ' + a + ' to ' + b + ', the number ');
+  var midEs = serNameEs ? '' : ('Del ' + a + ' al ' + b + ', el n\u00famero ');
+
+  /* "That is about 14 fewer" leaves the size of a fall open to misreading.
+     State the signed change instead, which is also how AP Physics 1 defines a
+     change in position (final value minus initial value). Wording is otherwise
+     identical to before for every single-series panel. */
+  var signedEn = (d > 0 ? '+' : d < 0 ? '\u2212' : '') + amtEn;
+  var signedEs = (d > 0 ? '+' : d < 0 ? '\u2212' : '') + amtEs;
+  var chgEn = d === 0
+    ? 'The change is 0.'
+    : 'The change is about ' + signedEn + '.';
+  var chgEs = d === 0
+    ? 'El cambio es 0.'
+    : 'El cambio es de unos ' + signedEs + '.';
 
   body.innerHTML = bi(
-    'From ' + a + ' to ' + b + ', the number ' + dir.en + ' from about ' + aEn +
-      ' to about ' + bEn + '. That is about ' + amtEn + ' ' + wordEn + '.',
-    'Del ' + a + ' al ' + b + ', el n\u00famero ' + dir.es + ' de unos ' + aEs +
-      ' a unos ' + bEs + '. Eso es unos ' + amtEs + ' ' + wordEs + '.'
+    leadEn + midEn + dir.en + ' from about ' + aEn +
+      ' to about ' + bEn + '. ' + chgEn,
+    leadEs + midEs + dir.es + ' de unos ' + aEs +
+      ' a unos ' + bEs + '. ' + chgEs
   );
 }
 
@@ -1108,6 +1355,15 @@ window.SaferRoads = {
   setSet: pickSet,
   clear: clearSpan,
   readoutText: function () { return S.roBody.textContent; },
+  hitCounts: function () { return lastHitCounts; },
+  spanLines: function () { return S.plot.querySelectorAll('.span-line').length; },
+  activeDots: function () {
+    var out = [], dots = S.plot.querySelectorAll('.series-dot.is-active');
+    for (var i = 0; i < dots.length; i++) {
+      out.push({ cls: dots[i].getAttribute('class'), cx: dots[i].getAttribute('cx'), cy: dots[i].getAttribute('cy') });
+    }
+    return out;
+  },
   axisLabels: function (panelIndex) {
     var out = [];
     var texts = S.plot.querySelectorAll('.ax-label');
