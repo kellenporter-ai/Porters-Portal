@@ -131,12 +131,12 @@ body.show-es:not(.show-en) #hdr h1 .lang-en{display:none}
 #setList{list-style:none;padding:4px;display:flex;flex-direction:column;gap:1px}
 .setbtn{
   width:100%;min-height:44px;border-radius:7px;padding:3px 8px;text-align:left;
-  display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:1px;
+  display:grid;grid-template-columns:clamp(56px,34%,76px) minmax(0,1fr);align-items:center;gap:1px 5px;
   border:1px solid transparent;
 }
 .setbtn:hover{background:var(--ink-08)}
 .setbtn[aria-current="true"]{border-color:var(--ink);background:rgba(255,255,255,.7)}
-.setbtn .k{font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.02em;color:var(--ink-55)}
+.setbtn .k{font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.02em;color:var(--ink-55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-row:span 2;align-self:center}
 .setbtn[aria-current="true"] .k{color:var(--ink)}
 .setbtn .n{font-size:12px;font-weight:600;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .setbtn .u{font-size:10px;font-weight:500;letter-spacing:.03em;color:var(--ink-55);text-transform:uppercase;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -410,7 +410,7 @@ function build(anchors) {
 }
 var SETS = [
   {
-    id: 'demo', key: '', pickerEn: 'Class Demo', pickerEs: 'Demo de clase',
+    id: 'demo', key: '●', pickerEn: 'Class Demo', pickerEs: 'Demo de clase',
     decimals: 2, maxY: 7.5, stepY: 1,
     panels: [{
       titleEn: 'Total Crashes Over Time', titleEs: 'Choques Totales en el Tiempo',
@@ -424,7 +424,7 @@ var SETS = [
     }]
   },
   {
-    id: 'A', key: 'A', pickerEn: 'Vehicle Miles Traveled', pickerEs: 'Millas Recorridas',
+    id: 'A', key: 'Curie', pickerEn: 'Vehicle Miles Traveled', pickerEs: 'Millas Recorridas',
     decimals: 0, maxY: 3500, stepY: 500,
     panels: [{
       titleEn: 'Vehicle Miles Traveled', titleEs: 'Millas Recorridas por los Veh&iacute;culos',
@@ -438,7 +438,7 @@ var SETS = [
     }]
   },
   {
-    id: 'B', key: 'B', pickerEn: 'US Traffic Fatalities', pickerEs: 'Muertes en el Tr&aacute;fico',
+    id: 'B', key: 'Einstein', pickerEn: 'US Traffic Fatalities', pickerEs: 'Muertes en el Tr&aacute;fico',
     decimals: 0, maxY: 50000, stepY: 10000,
     panels: [{
       titleEn: 'US Traffic Fatalities', titleEs: 'Muertes en el Tr&aacute;fico en EE. UU.',
@@ -452,7 +452,7 @@ var SETS = [
     }]
   },
   {
-    id: 'C', key: 'C', pickerEn: 'Crashes with Fatalities or Injuries', pickerEs: 'Choques con Muertes o Lesiones',
+    id: 'C', key: 'Lovelace', pickerEn: 'Crashes with Fatalities or Injuries', pickerEs: 'Choques con Muertes o Lesiones',
     decimals: 2, maxY: 40, stepY: 10,
     panels: [
       {
@@ -478,7 +478,7 @@ var SETS = [
     ]
   },
   {
-    id: 'D', key: 'D', pickerEn: 'Non-occupant Fatalities', pickerEs: 'Muertes de No Ocupantes',
+    id: 'D', key: 'Newton', pickerEn: 'Non-occupant Fatalities', pickerEs: 'Muertes de No Ocupantes',
     decimals: 0, maxY: 10000, stepY: 2000,
     panels: [{
       titleEn: 'Non-occupant Fatalities', titleEs: 'Muertes de No Ocupantes',
@@ -494,7 +494,7 @@ var SETS = [
     }]
   },
   {
-    id: 'E', key: 'E', pickerEn: 'Registered Vehicles', pickerEs: 'Veh&iacute;culos Registrados',
+    id: 'E', key: 'Faraday', pickerEn: 'Registered Vehicles', pickerEs: 'Veh&iacute;culos Registrados',
     decimals: 2, maxLegend: true,
     panels: [
       {
@@ -531,13 +531,13 @@ var SETS = [
     ]
   },
   {
-    id: 'F', key: 'F', pickerEn: 'Alcohol-Related Fatalities', pickerEs: 'Muertes por Alcohol',
+    id: 'F', key: 'Hopper', pickerEn: 'Alcohol Share', pickerEs: 'Parte de Alcohol',
     decimals: 1, maxY: 40, stepY: 10,
     panels: [{
-      titleEn: 'Percent of Fatalities that Were Alcohol-Related',
-      titleEs: '% de Muertes Relacionadas con el Alcohol',
-      unitEn: '% of fatalities', unitEs: '% de muertes',
-      glossEn: 'A label of 10 means 10 out of every 100 deaths', glossEs: 'Una etiqueta de 10 significa 10 de cada 100 muertes',
+      titleEn: 'Percent of Traffic Fatalities that Were Alcohol-Related',
+      titleEs: '% de Muertes de Tr&aacute;fico Relacionadas con el Alcohol',
+      unitEn: '% of traffic fatalities', unitEs: '% de muertes de tr&aacute;fico',
+      glossEn: 'A label of 10 means 10 out of every 100 traffic deaths', glossEs: 'Una etiqueta de 10 significa 10 de cada 100 muertes de tr&aacute;fico',
       series: [{ nameEn: '', nameEs: '', style: '', pts: build([
         [1996, 32], [2000, 30.5], [2005, 29.5], [2010, 29], [2015, 29.5],
         [2019, 28], [2020, 30], [2021, 31]
