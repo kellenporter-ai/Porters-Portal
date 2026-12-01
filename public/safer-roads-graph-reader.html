@@ -49,17 +49,15 @@ body.show-en.show-es .lang-es::before{
 }
 body.show-en.show-es .seg .lang-es,
 body.show-en.show-es .panel-h .lang-es,
-body.show-en.show-es table.rd .lang-es,
 body.show-en.show-es #chartUnits .lang-es,
 body.show-en.show-es #clearBtn .lang-es,
-body.show-en.show-es #tableToggle .lang-es{display:inline;margin-top:0}
+body.show-en.show-es #clearBtn .lang-es{display:inline;margin-top:0}
 /* inline pairs in compact chrome get a visible separator, never a bare join */
 body.show-en.show-es .seg .lang-es::before{content:" / ";display:inline;height:auto;width:auto;margin:0;background:none}
 body.show-en.show-es .panel-h .lang-es::before,
 body.show-en.show-es #chartUnits .lang-es::before,
 body.show-en.show-es #clearBtn .lang-es::before,
-body.show-en.show-es table.rd .lang-es::before,
-body.show-en.show-es #tableToggle .lang-es::before{
+body.show-en.show-es #clearBtn .lang-es::before{
   content:" / ";display:inline;height:auto;width:auto;margin:0 0 0 .25em;background:none;
 }
 body.show-en.show-es #chartHead{flex-wrap:wrap;row-gap:0;margin-bottom:0}
@@ -196,7 +194,9 @@ body.long-sub #plot{max-height:calc(100vh - 430px);max-width:calc((100vh - 430px
 .series-dot.two.is-active{fill:var(--ochre)}
 .series-dot.three.is-active{fill:var(--teal)}
 .series-dot.ruled{fill:var(--ink);stroke:var(--paper);stroke-width:2}
-.span-line{stroke:var(--slate);stroke-width:4;stroke-linecap:round;fill:none;opacity:.92}
+/* The span must never be confused with the data line it sits on. Ochre, and
+   drawn under the dots, so a small change still reads as a marked span. */
+.span-line{stroke:var(--ochre);stroke-width:4;stroke-linecap:round;fill:none;opacity:.95}
 .span-gap{stroke:var(--ink-55);stroke-width:3;stroke-dasharray:3 5;stroke-linecap:round;fill:none;opacity:.75}
 .ruler{stroke:var(--ink);stroke-width:1.25;stroke-dasharray:4 3;fill:none}
 .ruler-tip{fill:var(--ink)}
@@ -242,26 +242,6 @@ body.show-es:not(.show-en) #readout .ro-body .lang-es{margin-top:0}
 .ro-tag.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .ro-clear{min-height:32px;padding:0 11px;border-radius:999px;border:var(--dash);font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-55)}
 .ro-clear:hover{border-color:var(--ink);color:var(--ink)}
-
-/* data table */
-#tablePanel{border-top:var(--dash);margin-top:2px;padding-top:4px}
-#tableToggle{
-  min-height:40px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
-  font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-55);
-  padding:0 4px;border-radius:6px;
-}
-#tableToggle:hover{color:var(--ink);background:var(--ink-08)}
-#tableToggle .caret{font-size:11px}
-#tableWrap{max-height:196px;overflow:auto;margin-top:2px}
-#tableWrap[hidden]{display:none}
-table.rd{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
-table.rd caption{text-align:left;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-55);padding:2px 0 6px}
-table.rd th,table.rd td{border-bottom:1px solid var(--ink-08);padding:4px 8px;text-align:right}
-table.rd th:first-child,table.rd td:first-child{text-align:left}
-table.rd thead th{font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-55);border-bottom:1px solid var(--ink-35);position:sticky;top:0;background:var(--paper)}
-table.rd tr.is-sel td{background:rgba(58,90,120,.12);font-weight:700}
-table.rd tr.is-brk td{color:var(--ink-55)}
-table.rd .brnote{display:block;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-55)}
 
 /* help line */
 #footnote{font-size:11.5px;color:var(--ink-55);font-weight:500;padding:4px 2px 0;line-height:1.35;border-top:var(--dash);margin-top:4px}
@@ -336,13 +316,6 @@ table.rd .brnote{display:block;font-size:10px;font-weight:600;letter-spacing:.04
         </div>
         <div class="ro-body" id="roBody"></div>
       </div>
-      <div id="tablePanel">
-        <button type="button" id="tableToggle" aria-expanded="false" aria-controls="tableWrap">
-          <span><span class="lang-en">Show the numbers as a table</span><span class="lang-es">Ver los n&uacute;meros en una tabla</span></span>
-          <span class="caret" aria-hidden="true">&#9662;</span>
-        </button>
-        <div id="tableWrap" hidden></div>
-      </div>
       <p id="footnote"><span class="lang-en">This tool only reports the span you picked. It does not decide what the graph means.</span><span class="lang-es">Esta herramienta solo informa el tramo que elegiste. No decide lo que significa la gr&aacute;fica.</span></p>
     </section>
   </div>
@@ -389,8 +362,6 @@ var S = {
   readout: document.getElementById('readout'),
   roBody:  document.getElementById('roBody'),
   clear:   document.getElementById('clearBtn'),
-  tblBtn:  document.getElementById('tableToggle'),
-  tblWrap: document.getElementById('tableWrap'),
   desc:    document.getElementById('plotDesc')
 };
 var NS = 'http://www.w3.org/2000/svg';
@@ -572,6 +543,9 @@ var SETS = [
 ];
 /* READ PATH: change which set opens first. */
 var state = { setId: 'demo', sel: [], hover: null };
+/* Set when a tap started a new pair on a different graph, so the readout can
+   say why the previous pick was replaced instead of dropping it quietly. */
+var crossPanelNote = false;
 function currentSet() {
   for (var i = 0; i < SETS.length; i++) if (SETS[i].id === state.setId) return SETS[i];
   return SETS[0];
@@ -662,21 +636,6 @@ function renderSetList() {
     S.setList.appendChild(li);
   });
 }
-function tableFor(set) {
-  var rows = [], p, i, j;
-  for (p = 0; p < set.panels.length; p++) {
-    for (j = 0; j < set.panels[p].series.length; j++) {
-      for (i = 0; i < set.panels[p].series[j].pts.length; i++) {
-        rows.push({
-          panel: p, si: j, year: set.panels[p].series[j].pts[i][0],
-          val: set.panels[p].series[j].pts[i][1]
-        });
-      }
-    }
-  }
-  return rows;
-}
-
 /* ---- axis tick labels, per panel ---- */
 function panelMaxY(panel) {
   var m = panel.maxY;
@@ -741,6 +700,12 @@ function tspan(cls, text) {
   t.textContent = text;
   return t;
 }
+/* Separator between an EN/ES SVG tspan pair. SVG has no block layout, so the
+   two languages always sit inline; without a real element between them BOTH
+   mode ran the words together. applyLang() shows/hides this with the pair. */
+function biSep() {
+  return tspan('bi-sep', '  /  ');
+}
 
 /* Which years are on the far side of a method break for the active panel. */
 function crossesBreak(panel, a, b) {
@@ -772,11 +737,30 @@ function drawSeries(svg, panel, g, si) {
     svg.appendChild(svgEl('path', { d: d }, 'series-line' + (ser.style ? ' ' + ser.style : '')));
   }
 
-  /* Every year is a hit target: an invisible 22-unit-wide band the full
-     plot height, so a year is grabbable anywhere up and down its column. */
+  /* Hit targets are created once per PANEL, not per series. Building them in
+     this loop meant a two-series panel got two stacked rects per year, so a
+     single tap fired tapYear twice. The 3ms stepInProgress guard was hiding
+     it; the duplication was real. */
+  /* The visible marks stay per series: each gets its own dot style. */
   for (i = 0; i < pts.length; i++) {
     (function (p) {
       var x = ax.f(p[0]), y = ys.v(p[1]);
+      var isSel = state.sel.some(function (s) { return s.p === panel._i && s.y === p[0]; });
+      svg.appendChild(svgEl('circle', { cx: x, cy: y, r: isSel ? 5.2 : 3.4, 'pointer-events': 'none' },
+        'series-dot' + (ser.style ? ' ' + ser.style : '') + (isSel ? ' is-active' : '')));
+    })(pts[i]);
+  }
+}
+
+/* Every year is a hit target: an invisible 22-unit-wide band the full plot
+   height, so a year is grabbable anywhere up and down its column.
+   Call ONCE per panel, after all of that panel's series are drawn. */
+function drawHitTargets(svg, panel, g) {
+  var ax = axisX(), ys = yScale(panel, g);
+  var pts = panel.series[0].pts, i;
+  for (i = 0; i < pts.length; i++) {
+    (function (p) {
+      var x = ax.f(p[0]);
       var hit = svgEl('rect', {
         x: x - 11, y: g.top, width: 22, height: g.y0 - g.top,
         tabindex: '0', role: 'button',
@@ -789,10 +773,6 @@ function drawSeries(svg, panel, g, si) {
         if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); tapYear(panel._i, p[0]); }
       });
       svg.appendChild(hit);
-      var isSel = state.sel.some(function (s) { return s.p === panel._i && s.y === p[0]; });
-      var dot = svgEl('circle', { cx: x, cy: y, r: isSel ? 5.2 : 3.4, 'pointer-events': 'none' },
-        'series-dot' + (ser.style ? ' ' + ser.style : '') + (isSel ? ' is-active' : ''));
-      svg.appendChild(dot);
     })(pts[i]);
   }
 }
@@ -837,17 +817,11 @@ function drawSpan(svg, panel, g, a, b) {
 
   var crossed = crossesBreak(panel, a, b);
   /* When a break is crossed the two halves are drawn apart and dashed:
-     the line is never allowed to look like a continuous comparison. */
+     the line is never allowed to look like a continuous comparison.
+     A refusal draws NO connecting line and NO palette band: the two rulers
+     plus the readout carry the whole message. */
   if (crossed) {
-    var bx = (ax.f(panel.breakYear - 1) + ax.f(panel.breakYear)) / 2;
-    var va2 = ys.v(ptAt(panel.series[0], panel.breakYear - 1));
-    var vb2 = ys.v(ptAt(panel.series[0], panel.breakYear));
-    svg.appendChild(svgEl('line', { x1: xa, y1: va, x2: bx, y2: va2 }, 'span-gap'));
-    svg.appendChild(svgEl('line', { x1: bx, y1: vb2, x2: xb, y2: vb }, 'span-gap'));
-    /* faint band behind the divider marks the uncomparable middle */
-    svg.appendChild(svgEl('rect', {
-      x: bx - 5, y: g.top, width: 10, height: g.y0 - g.top
-    }, 'band-shade'));
+    /* nothing is drawn between the years, by design */
   } else {
     svg.appendChild(svgEl('line', { x1: xa, y1: va, x2: xb, y2: vb }, 'span-line'));
   }
@@ -891,8 +865,14 @@ function render() {
     drawAxis(svg, panel, g, set.decimals);
     drawBreak(svg, panel, g);
     for (i = 0; i < panel.series.length; i++) drawSeries(svg, panel, g, i);
-    drawSpan(svg, panel, g, state.sel.length === 2 ? state.sel[0].y : null,
-             state.sel.length === 2 ? state.sel[1].y : null);
+    drawHitTargets(svg, panel, g);
+
+    /* Draw the span ONLY on the panel that owns BOTH selected years. Without
+       this guard every panel received the same two years and drew its own
+       span, so one tap pair lit up every graph on screen at once. */
+    var spanOwns = state.sel.length === 2 && state.sel[0].p === p && state.sel[1].p === p;
+    drawSpan(svg, panel, g, spanOwns ? state.sel[0].y : null,
+             spanOwns ? state.sel[1].y : null);
 
     /* panel title and unit. The header already carries the single-panel title,
        so only draw it in-plot when there is more than one panel. */
@@ -901,6 +881,7 @@ function render() {
     t.appendChild(tspan('lang-en', panel.titleEn.replace(/&[a-z]+;/g, function (m) {
       var d = document.createElement('span'); d.innerHTML = m; return d.textContent;
     })));
+    t.appendChild(biSep());
     t.appendChild(tspan('lang-es', dec(panel.titleEs)));
     svg.appendChild(t);
     }
@@ -910,18 +891,22 @@ function render() {
     if (set.panels.length > 1) {
     var u = svgEl('text', { x: PAD_L, y: g.top - 6 }, 'ax-gloss');
     u.appendChild(tspan('lang-en', panel.unitEn));
+    u.appendChild(biSep());
     u.appendChild(tspan('lang-es', dec(panel.unitEs)));
     svg.appendChild(u);
     }
 
-    /* second series tag (E only, two-panel E sets) */
+    /* series tags (two-series panels). Stacked on separate rows, right
+       anchored: side by side they collided as soon as a bilingual tag doubled
+       its width ("Small cars / Carros peque\u00f1osBig cars / Carros grandes"). */
     if (panel.series.length > 1) {
       for (var si = 0; si < panel.series.length; si++) {
         var s2 = panel.series[si];
         var tag = svgEl('text', {
-          x: VB_W - PAD_R - (si === 0 ? 150 : 8), y: g.top + 13, 'text-anchor': 'end'
+          x: VB_W - PAD_R - 4, y: g.top + 13 + si * 15, 'text-anchor': 'end'
         }, 'series-tag' + (s2.style ? ' ' + s2.style : ''));
         tag.appendChild(tspan('lang-en', s2.nameEn));
+        tag.appendChild(biSep());
         tag.appendChild(tspan('lang-es', dec(s2.nameEs)));
         svg.appendChild(tag);
       }
@@ -933,7 +918,6 @@ function render() {
     }
   }
   renderReadout();
-  renderTable();
   renderMoves();
   applyLang();
 }
@@ -958,15 +942,18 @@ function tapYear(panelIndex, year) {
   if (stepInProgress) return;
   stepInProgress = true;
   setTimeout(function () { stepInProgress = false; }, 3);
+  /* A tap on a different graph than the first pick starts a new pair and says
+     so. Asking for a span across two graphs would be a dual axis, but silently
+     discarding the first pick looks like the first tap was lost. */
+  crossPanelNote = false;
   if (state.sel.length === 0) {
     state.sel = [{ p: panelIndex, y: year }];
   } else if (state.sel.length === 1) {
-    /* A second point only makes a span on the same panel: C and E have two
-       separate axes, and a span across two axes would be a dual axis. */
     if (state.sel[0].p === panelIndex && state.sel[0].y !== year) {
       state.sel = [state.sel[0], { p: panelIndex, y: year }];
       state.sel.sort(function (a, b) { return a.y - b.y; });
     } else {
+      if (state.sel[0].p !== panelIndex) crossPanelNote = true;
       state.sel = [{ p: panelIndex, y: year }];
     }
   } else {
@@ -1004,10 +991,19 @@ function renderReadout() {
   }
   if (state.sel.length === 1) {
     var one = state.sel[0];
-    body.innerHTML = bi(
-      'You picked ' + one.y + '. Now tap a second year.',
-      'Elegiste ' + one.y + '. Ahora toca un segundo a\u00f1o.'
-    );
+    if (crossPanelNote) {
+      body.innerHTML = bi(
+        'You tapped a different graph, so this is a new start. You picked ' +
+          one.y + '. Now tap a second year on THIS graph.',
+        'Tocaste otra gr\u00e1fica, as\u00ed que esto empieza de nuevo. Elegiste ' +
+          one.y + '. Ahora toca un segundo a\u00f1o en ESTA gr\u00e1fica.'
+      );
+    } else {
+      body.innerHTML = bi(
+        'You picked ' + one.y + '. Now tap a second year.',
+        'Elegiste ' + one.y + '. Ahora toca un segundo a\u00f1o.'
+      );
+    }
     return;
   }
 
@@ -1055,43 +1051,6 @@ function renderReadout() {
   );
 }
 
-/* =====================================================================
-   DATA TABLE
-   ===================================================================== */
-function renderTable() {
-  var set = currentSet(), rows = tableFor(set), html = [], i;
-  var sel = state.sel.map(function (s) { return s.y; });
-  var head = '<tr><th>Year</th><th>' +
-    bi(set.panels[0].unitEn, set.panels[0].unitEs) + '</th></tr>';
-  html.push('<table class="rd"><caption>' + bi(set.pickerEn, set.pickerEs) + '</caption>');
-  for (var p = 0; p < set.panels.length; p++) {
-    var panel = set.panels[p];
-    html.push('<tbody>');
-    if (set.panels.length > 1) {
-      html.push('<tr><td colspan="2"><span class="brnote">' +
-        bi(panel.titleEn, dec(panel.titleEs)) + '</span></td></tr>');
-    }
-    for (var s = 0; s < panel.series.length; s++) {
-      if (panel.series.length > 1) {
-        html.push('<tr><td colspan="2"><span class="brnote">' +
-          bi(panel.series[s].nameEn, dec(panel.series[s].nameEs)) + '</span></td></tr>');
-      }
-      for (i = 0; i < panel.series[s].pts.length; i += 1) {
-        var pt = panel.series[s].pts[i];
-        /* Show every 5th year plus every year the student selected. In a
-           two-series panel both series share the year column. */
-        var show = (pt[0] % 5 === 0) || sel.indexOf(pt[0]) !== -1;
-        if (!show && panel.series.length === 1) continue;
-        if (!show) continue;
-        html.push('<tr' + (sel.indexOf(pt[0]) !== -1 ? ' class="is-sel"' : '') + '>' +
-          '<td>' + pt[0] + '</td><td>' + fmt(pt[1], set.decimals) + '</td></tr>');
-      }
-    }
-    html.push('</tbody>');
-  }
-  html.push('</table>');
-  S.tblWrap.innerHTML = html.join('');
-}
 
 /* =====================================================================
    LANGUAGE
@@ -1117,6 +1076,14 @@ function applyLang() {
     }
     n.style.display = show ? '' : 'none';
   }
+  /* SVG cannot stack a tspan pair (no block layout) and ::before never renders
+     inside SVG, so an EN/ES pair in BOTH mode ran together with no separator:
+     "Registered VehiclesVeh\u00edculos Registrados". tspan() inserts a real
+     bi-sep element between the two; it is shown only in BOTH mode below. */
+  var seps = S.plot.querySelectorAll('.bi-sep');
+  for (var si = 0; si < seps.length; si++) {
+    seps[si].style.display = (EN && ES) ? '' : 'none';
+  }
 }
 
 /* =====================================================================
@@ -1127,12 +1094,6 @@ function boot() {
   document.getElementById('langEs').addEventListener('click', function () { EN = false; ES = true; applyLang(); });
   document.getElementById('langBoth').addEventListener('click', function () { EN = true; ES = true; applyLang(); });
   S.clear.addEventListener('click', clearSpan);
-  S.tblBtn.addEventListener('click', function () {
-    var open = S.tblWrap.hidden;
-    S.tblWrap.hidden = !open;
-    S.tblBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    S.tblBtn.querySelector('.caret').innerHTML = open ? '&#9652;' : '&#9662;';
-  });
   renderSetList();
   render();
 }
