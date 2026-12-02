@@ -296,6 +296,10 @@
         "destination": "/fiber-identification-lab.html"
       },
       {
+        "source": "/fiber-hair-evidence-lab",
+        "destination": "/fiber-hair-evidence-lab.html"
+      },
+      {
         "source": "/safer-roads-graph-reader",
         "destination": "/safer-roads-graph-reader.html"
       },

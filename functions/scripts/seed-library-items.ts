@@ -676,6 +676,42 @@ const SEED_ITEMS: SeedItem[] = [
     suggestedCategory: 'Activity',
     sourceFingerprint: '/forensic-lens-critique.html',
   },
+  {
+    title: 'Hair Evidence Lab: What a Hair Can and Cannot Tell You',
+    description:
+      'A five-station independent lab where students work out the LIMITS of hair evidence instead of being told them. ' +
+      'Each of the first four stations shows two evidence records side by side and asks three things: what you can ' +
+      'actually observe, two rival explanations that both fit, and a check that would tell them apart. Station 1 pairs ' +
+      'one matching hair on each of two jackets, so students discover that a hair match cannot establish who reached ' +
+      'whom. Station 2 uses two hairs on two garments to force the question of how hair travels without direct contact. ' +
+      'Station 3 puts twenty-two recovered hairs against one on the same jacket, and the count alone cannot distinguish ' +
+      'heavy contact from a garment that was washed. Station 4 holds the three hairs constant and moves only the ' +
+      'collection date, two days versus two weeks after the incident. Station 5 has students classify three ' +
+      'photomicrographs as pulled, shed, or broken by describing the root end themselves, then reason about which could ' +
+      'yield nuclear DNA. No station reveals an answer; the class reconciles together on the debrief slide that follows. ' +
+      'Autosaves to the device, exports a PDF for Google Classroom, and ships bilingual English and Spanish. Pairs with ' +
+      'the Hair Analysis Lab, the Cuticle and Ovality Lab, and the Fiber Identification Lab in the same Hair and Fiber unit.',
+    url: '/fiber-hair-evidence-lab',
+    hostingType: 'bundled',
+    contentKind: 'activity',
+    subject: 'Forensic Science',
+    tags: [
+      'forensic-science',
+      'hair',
+      'trace-evidence',
+      'evidence-limits',
+      'bilingual',
+      'interactive',
+      'activity',
+      'observation',
+      'chromebook-friendly',
+      'inquiry',
+      'isle',
+      'pdf-export',
+    ],
+    suggestedCategory: 'Activity',
+    sourceFingerprint: '/fiber-hair-evidence-lab.html',
+  },
 ];
 
 async function main() {

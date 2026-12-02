@@ -92,6 +92,7 @@ const CLEAN_URL_REWRITES = new Set([
   "/polarization-sim",
   "/hair-analysis-lab",
   "/fiber-identification-lab",
+  "/fiber-hair-evidence-lab",
   "/safer-roads-graph-reader",
   "/cuticle-ovality-lab",
 ]);

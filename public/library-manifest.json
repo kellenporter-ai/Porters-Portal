@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T16:51:08.884Z",
+  "generatedAt": "2026-12-02T15:49:20.670Z",
   "items": [
     {
       "path": "/ap1-2d-kinematics-practice.html",
@@ -107,9 +107,14 @@
       "sizeBytes": 1427394
     },
     {
+      "path": "/fiber-hair-evidence-lab.html",
+      "fingerprint": "/fiber-hair-evidence-lab.html",
+      "sizeBytes": 350742
+    },
+    {
       "path": "/fiber-identification-lab.html",
       "fingerprint": "/fiber-identification-lab.html",
-      "sizeBytes": 71925
+      "sizeBytes": 252443
     },
     {
       "path": "/forensic-branches/",
@@ -305,6 +310,11 @@
       "path": "/rubbing-balloons.html",
       "fingerprint": "/rubbing-balloons.html",
       "sizeBytes": 813327
+    },
+    {
+      "path": "/safer-roads-graph-reader.html",
+      "fingerprint": "/safer-roads-graph-reader.html",
+      "sizeBytes": 64240
     },
     {
       "path": "/schedule.html",
